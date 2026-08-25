@@ -315,6 +315,72 @@ select.cell-input { appearance: auto; }
   .cell-name, .cell-link { text-align: right; }
   .cell-isin-wrap { justify-content: flex-end; }
 }
+
+/* ═══════════ ANALYSIS / KPI DASHBOARD ═══════════ */
+.an-section { margin-bottom: 22px; }
+.an-section-title {
+  font-size: 11px; font-weight: 700; color: var(--text3); text-transform: uppercase;
+  letter-spacing: 0.8px; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+}
+.an-hint { font-size: 10px; color: var(--text3); font-weight: 400; text-transform: none; letter-spacing: 0; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+@media (min-width: 640px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 960px) { .kpi-grid { grid-template-columns: repeat(6, 1fr); } }
+.kpi-card {
+  background: linear-gradient(155deg, var(--bg2), var(--bg3)); border: 1px solid var(--border);
+  border-radius: 12px; padding: 13px 14px; position: relative; overflow: hidden;
+}
+.kpi-card::after {
+  content: ''; position: absolute; top: -20px; right: -20px; width: 60px; height: 60px;
+  border-radius: 50%; background: var(--kpi-accent, var(--accent)); opacity: 0.08;
+}
+.kpi-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+.kpi-value { font-size: 19px; font-weight: 800; color: #f1f5f9; margin-top: 4px; letter-spacing: -0.3px; }
+.kpi-value.sm { font-size: 15px; }
+.kpi-sub { font-size: 11px; color: var(--text3); margin-top: 2px; font-weight: 600; }
+
+.chart-card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+}
+
+/* Health gauge */
+.health-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.health-gauge { flex-shrink: 0; }
+.health-breakdown { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.health-row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.health-row-label { width: 110px; flex-shrink: 0; color: var(--text2); }
+.health-row-track { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.health-row-fill { height: 100%; border-radius: 3px; }
+.health-row-val { width: 34px; text-align: right; flex-shrink: 0; color: var(--text3); font-weight: 700; }
+
+/* Donut */
+.donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.dim-toggle { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 12px; }
+.dim-btn {
+  padding: 5px 11px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+  border: 1px solid var(--border); background: var(--bg3); color: var(--text2);
+}
+.dim-btn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.legend { flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 7px; }
+.legend-item { display: flex; align-items: center; gap: 7px; font-size: 12px; }
+.legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.legend-label { flex: 1; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend-val { color: var(--text3); font-size: 11px; font-weight: 600; flex-shrink: 0; }
+
+/* Ranked bars (top gainers/losers, concentration) */
+.rank-list { display: flex; flex-direction: column; gap: 9px; }
+.rank-row { display: flex; align-items: center; gap: 8px; }
+.rank-label { width: 100px; flex-shrink: 0; font-size: 11px; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-track { flex: 1; height: 16px; background: var(--bg3); border-radius: 4px; position: relative; overflow: hidden; }
+.rank-fill { height: 100%; border-radius: 4px; }
+.rank-val { width: 64px; flex-shrink: 0; text-align: right; font-size: 11px; font-weight: 700; }
+
+/* Area chart */
+.area-chart { width: 100%; height: auto; display: block; }
+.area-chart-empty { font-size: 12px; color: var(--text3); text-align: center; padding: 20px 0; }
+
+.an-disclaimer { font-size: 10px; color: var(--text3); line-height: 1.5; margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -502,6 +568,13 @@ select.cell-input { appearance: auto; }
   </div>
 </div>
 
+<!-- ANALYSIS / KPI DASHBOARD PAGE -->
+<div class="page" id="page-analysis" style="max-width:none">
+  <h1>Análisis</h1>
+  <p class="subtitle" id="an-subtitle">Resumen ejecutivo de tu cartera</p>
+  <div id="an-content"></div>
+</div>
+
 <!-- MODAL: Update value -->
 <div class="modal-overlay" id="modal-value">
   <div class="modal">
@@ -666,6 +739,10 @@ select.cell-input { appearance: auto; }
   <button class="nav-btn" onclick="goTo('table')" data-page="table">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
     Tabla
+  </button>
+  <button class="nav-btn" onclick="goTo('analysis')" data-page="analysis">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+    Análisis
   </button>
   <button class="nav-btn" onclick="goTo('data')" data-page="data">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
@@ -1063,6 +1140,7 @@ function goTo(page) {
   if (page === 'add') renderForm();
   if (page === 'data') updateDataInfo();
   if (page === 'table') renderTable();
+  if (page === 'analysis') renderAnalysis();
 }
 
 /* ===== GROUPING BY ISIN ===== */
@@ -1802,6 +1880,296 @@ document.addEventListener('click', e => {
     openTableDrilldown(navBtn.dataset.navKey);
   }
 });
+
+/* ═══════════════════════════════════════════════════════════
+   ANALYSIS / KPI DASHBOARD
+   ═══════════════════════════════════════════════════════════ */
+const PALETTE = ['#3b82f6', '#8b5cf6', '#f59e0b', '#10b981', '#ef4444', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1', '#14b8a6', '#eab308'];
+let anDimension = 'type';
+
+function getIncludedGroupsForAnalysis() {
+  return getGroups({ brokerFilter: new Set(['all']), searchTerm: '' })
+    .filter(g => !g.excludeFromGlobal);
+}
+
+function fmtCompact(n) {
+  const sign = n < 0 ? '-' : '';
+  n = Math.abs(n);
+  if (n >= 1000000) return sign + (n / 1000000).toFixed(1) + 'M \u20ac';
+  if (n >= 1000) return sign + (n / 1000).toFixed(1) + 'k \u20ac';
+  return sign + n.toFixed(0) + ' \u20ac';
+}
+
+function computeXirr(cashflows) {
+  if (cashflows.length < 2) return null;
+  const sorted = [...cashflows].sort((a, b) => a.date - b.date);
+  const t0 = sorted[0].date;
+  const hasPos = sorted.some(c => c.amount > 0);
+  const hasNeg = sorted.some(c => c.amount < 0);
+  if (!hasPos || !hasNeg) return null;
+
+  const npv = rate => sorted.reduce((acc, c) => {
+    const years = (c.date - t0) / (365 * 86400000);
+    return acc + c.amount / Math.pow(1 + rate, years);
+  }, 0);
+
+  let lo = -0.999999, hi = 10;
+  let npvLo = npv(lo), npvHi = npv(hi);
+  let expand = 0;
+  while (npvLo * npvHi > 0 && hi < 1000 && expand < 50) { hi *= 2; npvHi = npv(hi); expand++; }
+  if (npvLo * npvHi > 0) return null;
+
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    const npvMid = npv(mid);
+    if (Math.abs(npvMid) < 0.01) return mid;
+    if ((npvLo < 0) === (npvMid < 0)) { lo = mid; npvLo = npvMid; } else { hi = mid; }
+  }
+  return (lo + hi) / 2;
+}
+
+function buildDonutSVG(data, total, size) {
+  const r = size / 2 - 15, cx = size / 2, cy = size / 2, circ = 2 * Math.PI * r;
+  let acc = 0;
+  const segs = data.map(d => {
+    const pct = total > 0 ? (d.value / total) * 100 : 0;
+    const dash = (pct / 100) * circ;
+    const rotate = (acc / 100) * 360 - 90;
+    acc += pct;
+    return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + d.color + '" stroke-width="17" stroke-dasharray="' + dash.toFixed(2) + ' ' + (circ - dash).toFixed(2) + '" transform="rotate(' + rotate.toFixed(2) + ' ' + cx + ' ' + cy + ')"/>';
+  }).join('');
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="var(--bg3)" stroke-width="17"/>' +
+    segs +
+    '<text x="' + cx + '" y="' + (cy - 3) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#f1f5f9">' + fmtCompact(total) + '</text>' +
+    '<text x="' + cx + '" y="' + (cy + 14) + '" text-anchor="middle" font-size="9" fill="#64748b">Total</text>' +
+  '</svg>';
+}
+
+function buildHealthGauge(score, color) {
+  const W = 170, cx = W / 2, cy = 95, r = 72;
+  const x0 = cx - r, x1 = cx + r;
+  const arc = 'M ' + x0 + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + x1 + ' ' + cy;
+  return '<svg width="' + W + '" height="105" viewBox="0 0 ' + W + ' 105">' +
+    '<path d="' + arc + '" fill="none" stroke="var(--bg3)" stroke-width="15" stroke-linecap="round" pathLength="100"/>' +
+    '<path d="' + arc + '" fill="none" stroke="' + color + '" stroke-width="15" stroke-linecap="round" pathLength="100" stroke-dasharray="' + score + ' 100"/>' +
+    '<text x="' + cx + '" y="' + (cy - 12) + '" text-anchor="middle" font-size="30" font-weight="800" fill="#f1f5f9">' + Math.round(score) + '</text>' +
+    '<text x="' + cx + '" y="' + (cy + 6) + '" text-anchor="middle" font-size="10" fill="#64748b">/ 100</text>' +
+  '</svg>';
+}
+
+function buildAreaChartSVG(series) {
+  const W = 600, H = 180, padL = 8, padR = 8, padT = 16, padB = 8;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const vals = series.map(s => s.cum);
+  const maxV = Math.max(...vals, 0), minV = Math.min(...vals, 0);
+  const range = (maxV - minV) || 1;
+  const pts = series.map((s, i) => ({
+    x: padL + (series.length > 1 ? (i / (series.length - 1)) * innerW : innerW / 2),
+    y: padT + innerH - ((s.cum - minV) / range) * innerH
+  }));
+  const line = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
+  const baseline = (padT + innerH).toFixed(1);
+  const area = line + ' L' + pts[pts.length - 1].x.toFixed(1) + ',' + baseline + ' L' + pts[0].x.toFixed(1) + ',' + baseline + ' Z';
+  const last = pts[pts.length - 1];
+  return '<svg class="area-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" style="height:150px">' +
+    '<defs><linearGradient id="anAreaGrad" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#60a5fa" stop-opacity="0.35"/>' +
+    '<stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>' +
+    '</linearGradient></defs>' +
+    '<path d="' + area + '" fill="url(#anAreaGrad)" stroke="none"/>' +
+    '<path d="' + line + '" fill="none" stroke="#60a5fa" stroke-width="2.5" vector-effect="non-scaling-stroke"/>' +
+    '<circle cx="' + last.x.toFixed(1) + '" cy="' + last.y.toFixed(1) + '" r="3.5" fill="#60a5fa"/>' +
+  '</svg>';
+}
+
+function rankBarHtml(label, pct, mode) {
+  const width = Math.min(100, Math.abs(pct)).toFixed(1);
+  const color = mode === 'neutral' ? 'var(--accent)' : (pct >= 0 ? 'var(--green)' : 'var(--red)');
+  const valTxt = mode === 'neutral' ? pct.toFixed(1) + '%' : (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+  return '<div class="rank-row">' +
+    '<div class="rank-label" title="' + escAttr(label) + '">' + esc(label) + '</div>' +
+    '<div class="rank-track"><div class="rank-fill" style="width:' + width + '%;background:' + color + '"></div></div>' +
+    '<div class="rank-val" style="color:' + color + '">' + valTxt + '</div>' +
+  '</div>';
+}
+
+function buildAllocation(groups, dim) {
+  const map = {};
+  groups.forEach(g => {
+    if (g.currentValue <= 0) return;
+    const lastTx = [...g.txs].sort((a, b) => b.date.localeCompare(a.date))[0];
+    let label;
+    if (dim === 'type') label = (TYPES.find(t => t.id === g.type) || {}).label || g.type;
+    else if (dim === 'sector') label = getSector(lastTx?.sector).label;
+    else if (dim === 'issuer') label = lastTx?.issuer === 'otro_issuer' ? (lastTx.issuerCustom || 'Otro') : getIssuer(lastTx?.issuer).label;
+    else if (dim === 'broker') label = getBroker(lastTx?.broker).label;
+    map[label] = (map[label] || 0) + g.currentValue;
+  });
+  let entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+  const TOP_N = 6;
+  if (entries.length > TOP_N + 1) {
+    const top = entries.slice(0, TOP_N);
+    const restSum = entries.slice(TOP_N).reduce((s, e) => s + e[1], 0);
+    entries = [...top, ['Otros', restSum]];
+  }
+  return entries.map(([label, value], i) => ({ label, value, color: PALETTE[i % PALETTE.length] }));
+}
+
+function renderAnalysis() {
+  const groups = getIncludedGroupsForAnalysis();
+  const content = document.getElementById('an-content');
+
+  if (!groups.length) {
+    content.innerHTML = '<div class="empty">Añade alguna posición para ver el análisis de tu cartera</div>';
+    return;
+  }
+
+  const patrimonio = groups.reduce((s, g) => s + (g.currentValue || 0), 0);
+  const investedNet = groups.reduce((s, g) => s + (g.effectiveCost || 0), 0);
+  const pnlTotal = groups.reduce((s, g) => s + (g.pnl || 0), 0);
+  const pnlPctTotal = investedNet > 0 ? (pnlTotal / investedNet) * 100 : 0;
+  const distribTotal = groups.reduce((s, g) => s + (g.distributions || 0), 0);
+  const activeCount = groups.filter(g => !g.isClosed).length;
+  const closedCount = groups.filter(g => g.isClosed).length;
+
+  let terWeightedSum = 0;
+  groups.forEach(g => {
+    const lastTx = [...g.txs].sort((a, b) => b.date.localeCompare(a.date))[0];
+    terWeightedSum += (lastTx?.annualCost || 0) * (g.currentValue || 0);
+  });
+  const weightedTer = patrimonio > 0 ? terWeightedSum / patrimonio : 0;
+  const annualCostEur = patrimonio * (weightedTer / 100);
+
+  const includedKeys = new Set(groups.map(g => g.isin || g.txs[0]?.id));
+  const cashflows = [];
+  txs.forEach(t => {
+    const key = t.isin || t.id;
+    if (!includedKeys.has(key) || !t.cost) return;
+    const d = new Date(t.date);
+    if (isNaN(d)) return;
+    cashflows.push({ date: d, amount: t.txType === 'sell' ? t.cost : -t.cost });
+  });
+  if (cashflows.length) cashflows.push({ date: new Date(), amount: patrimonio });
+  const xirr = computeXirr(cashflows);
+
+  const weights = groups.filter(g => g.currentValue > 0).map(g => (g.currentValue / patrimonio) * 100);
+  const hhi = weights.reduce((s, w) => s + w * w, 0);
+  const topWeight = weights.length ? Math.max(...weights) : 0;
+  const concLabel = hhi < 1500 ? 'Baja concentración — cartera diversificada'
+    : hhi < 2500 ? 'Concentración moderada'
+    : 'Alta concentración — pocas posiciones dominan la cartera';
+  const concColor = hhi < 1500 ? 'var(--green)' : hhi < 2500 ? '#fbbf24' : 'var(--red)';
+
+  const diversScore = Math.max(0, Math.min(40, 40 * (1 - hhi / 5000)));
+  const costScore = Math.max(0, Math.min(30, 30 * (1 - weightedTer / 2)));
+  const perfScore = Math.max(0, Math.min(30, 30 * (0.5 + pnlPctTotal / 100)));
+  const healthScore = diversScore + costScore + perfScore;
+  const healthLabel = healthScore >= 75 ? 'Excelente' : healthScore >= 55 ? 'Buena' : healthScore >= 35 ? 'Mejorable' : 'Débil';
+  const healthColor = healthScore >= 75 ? 'var(--green)' : healthScore >= 55 ? 'var(--accent2)' : healthScore >= 35 ? '#fbbf24' : 'var(--red)';
+
+  const ranked = groups.filter(g => g.effectiveCost > 1 && !g.isClosed && g.pnlMode !== 'none')
+    .sort((a, b) => b.pnlPct - a.pnlPct);
+  const topGainers = ranked.slice(0, 5);
+  const topLosers = [...ranked].reverse().slice(0, 5).filter(g => !topGainers.includes(g));
+
+  const monthMap = {};
+  txs.forEach(t => {
+    const key = t.isin || t.id;
+    if (!includedKeys.has(key) || !t.cost || !t.date) return;
+    const m = t.date.slice(0, 7);
+    monthMap[m] = (monthMap[m] || 0) + (t.txType === 'sell' ? -t.cost : t.cost);
+  });
+  const months = Object.keys(monthMap).sort();
+  let cum = 0;
+  const series = months.map(m => { cum += monthMap[m]; return { m, cum }; });
+
+  const monthlyRunRate = groups.reduce((s, g) => s + (g.latestRecurringCost || 0), 0);
+  const yearPrefix = new Date().getFullYear() + '-';
+  const ytdContributed = txs.filter(t => {
+    const key = t.isin || t.id;
+    return includedKeys.has(key) && t.txType !== 'sell' && (t.date || '').startsWith(yearPrefix);
+  }).reduce((s, t) => s + (t.cost || 0), 0);
+
+  const allocation = buildAllocation(groups, anDimension);
+
+  let html = '';
+  html += '<div class="an-section"><div class="kpi-grid">';
+  html += '<div class="kpi-card" style="--kpi-accent:#3b82f6"><div class="kpi-label">Patrimonio total</div><div class="kpi-value">' + fmt(patrimonio) + '</div><div class="kpi-sub">' + activeCount + ' activa' + (activeCount !== 1 ? 's' : '') + (closedCount ? ' · ' + closedCount + ' cerrada' + (closedCount !== 1 ? 's' : '') : '') + '</div></div>';
+  html += '<div class="kpi-card" style="--kpi-accent:' + (pnlTotal >= 0 ? '#10b981' : '#ef4444') + '"><div class="kpi-label">P&amp;L total</div><div class="kpi-value ' + (pnlTotal >= 0 ? 'up' : 'down') + '">' + (pnlTotal >= 0 ? '+' : '') + fmt(pnlTotal) + '</div><div class="kpi-sub ' + (pnlTotal >= 0 ? 'up' : 'down') + '">' + (pnlPctTotal >= 0 ? '+' : '') + pnlPctTotal.toFixed(2) + '%</div></div>';
+  html += '<div class="kpi-card" style="--kpi-accent:#8b5cf6"><div class="kpi-label">Rentabilidad anualizada</div><div class="kpi-value sm ' + (xirr !== null ? (xirr >= 0 ? 'up' : 'down') : '') + '">' + (xirr !== null ? (xirr >= 0 ? '+' : '') + (xirr * 100).toFixed(2) + '%' : '—') + '</div><div class="kpi-sub">XIRR · money-weighted</div></div>';
+  html += '<div class="kpi-card" style="--kpi-accent:#f59e0b"><div class="kpi-label">TER medio ponderado</div><div class="kpi-value sm">' + weightedTer.toFixed(2) + '%</div><div class="kpi-sub">≈ ' + fmt(annualCostEur) + ' / año</div></div>';
+  html += '<div class="kpi-card" style="--kpi-accent:#06b6d4"><div class="kpi-label">Distribuciones</div><div class="kpi-value sm">' + fmt(distribTotal) + '</div><div class="kpi-sub">recibidas acumuladas</div></div>';
+  html += '<div class="kpi-card" style="--kpi-accent:#ec4899"><div class="kpi-label">Invertido neto</div><div class="kpi-value sm">' + fmt(investedNet) + '</div><div class="kpi-sub">coste efectivo</div></div>';
+  html += '</div></div>';
+
+  html += '<div class="an-section"><div class="an-section-title">Índice de salud del portfolio <span class="an-hint">heurística propia, no es asesoramiento</span></div>';
+  html += '<div class="chart-card"><div class="health-wrap">';
+  html += buildHealthGauge(healthScore, healthColor);
+  html += '<div class="health-breakdown">';
+  html += '<div style="font-size:13px;font-weight:700;color:' + healthColor + ';margin-bottom:2px">' + healthLabel + '</div>';
+  html += '<div class="health-row"><span class="health-row-label">Diversificación</span><div class="health-row-track"><div class="health-row-fill" style="width:' + (diversScore / 40 * 100).toFixed(0) + '%;background:var(--accent2)"></div></div><span class="health-row-val">' + diversScore.toFixed(0) + '/40</span></div>';
+  html += '<div class="health-row"><span class="health-row-label">Eficiencia de coste</span><div class="health-row-track"><div class="health-row-fill" style="width:' + (costScore / 30 * 100).toFixed(0) + '%;background:#fbbf24"></div></div><span class="health-row-val">' + costScore.toFixed(0) + '/30</span></div>';
+  html += '<div class="health-row"><span class="health-row-label">Rentabilidad</span><div class="health-row-track"><div class="health-row-fill" style="width:' + (perfScore / 30 * 100).toFixed(0) + '%;background:#34d399"></div></div><span class="health-row-val">' + perfScore.toFixed(0) + '/30</span></div>';
+  html += '</div></div></div></div>';
+
+  html += '<div class="an-section"><div class="an-section-title">Concentración de cartera</div><div class="chart-card">';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">';
+  html += '<span style="font-size:12px;color:' + concColor + ';font-weight:700">' + concLabel + '</span>';
+  html += '<span style="font-size:11px;color:var(--text3)">HHI: ' + hhi.toFixed(0) + ' · Mayor posición: ' + topWeight.toFixed(1) + '%</span>';
+  html += '</div><div class="rank-list">';
+  html += [...groups].sort((a, b) => b.currentValue - a.currentValue).slice(0, 6).map(g =>
+    rankBarHtml(g.name, patrimonio > 0 ? (g.currentValue / patrimonio) * 100 : 0, 'neutral')
+  ).join('');
+  html += '</div></div></div>';
+
+  html += '<div class="an-section"><div class="an-section-title">Distribución de activos</div><div class="chart-card">';
+  html += '<div class="dim-toggle">';
+  html += '<button class="dim-btn ' + (anDimension === 'type' ? 'on' : '') + '" onclick="anDimension=\'type\';renderAnalysis()">Tipo</button>';
+  html += '<button class="dim-btn ' + (anDimension === 'sector' ? 'on' : '') + '" onclick="anDimension=\'sector\';renderAnalysis()">Sector</button>';
+  html += '<button class="dim-btn ' + (anDimension === 'issuer' ? 'on' : '') + '" onclick="anDimension=\'issuer\';renderAnalysis()">Emisor</button>';
+  html += '<button class="dim-btn ' + (anDimension === 'broker' ? 'on' : '') + '" onclick="anDimension=\'broker\';renderAnalysis()">Broker</button>';
+  html += '</div><div class="donut-wrap">';
+  html += buildDonutSVG(allocation, patrimonio, 168);
+  html += '<div class="legend">';
+  html += allocation.map(a => '<div class="legend-item"><span class="legend-dot" style="background:' + a.color + '"></span><span class="legend-label">' + esc(a.label) + '</span><span class="legend-val">' + (patrimonio > 0 ? (a.value / patrimonio * 100).toFixed(1) : '0') + '%</span></div>').join('');
+  html += '</div></div></div></div>';
+
+  html += '<div class="an-section"><div class="an-section-title">Evolución del capital invertido <span class="an-hint">aportaciones netas acumuladas</span></div><div class="chart-card">';
+  if (series.length >= 2) {
+    html += buildAreaChartSVG(series);
+    html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:6px"><span>' + series[0].m + '</span><span>' + series[series.length - 1].m + '</span></div>';
+  } else {
+    html += '<div class="area-chart-empty">Necesitas al menos 2 meses de historial para ver la evolución</div>';
+  }
+  html += '</div></div>';
+
+  if (ranked.length) {
+    html += '<div class="an-section"><div class="an-section-title">Ranking de rentabilidad</div>';
+    html += '<div class="chart-card" style="margin-bottom:10px">';
+    html += '<div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px">🏆 Top ganadoras</div>';
+    html += '<div class="rank-list">' + (topGainers.map(g => rankBarHtml(g.name, g.pnlPct)).join('') || '<span style="font-size:11px;color:var(--text3)">Sin datos suficientes</span>') + '</div>';
+    html += '</div>';
+    if (topLosers.length) {
+      html += '<div class="chart-card">';
+      html += '<div style="font-size:11px;color:var(--text3);margin-bottom:8px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px">📉 A vigilar</div>';
+      html += '<div class="rank-list">' + topLosers.map(g => rankBarHtml(g.name, g.pnlPct)).join('') + '</div>';
+      html += '</div>';
+    }
+    html += '</div>';
+  }
+
+  html += '<div class="an-section"><div class="an-section-title">Aportaciones</div>';
+  html += '<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">';
+  html += '<div class="kpi-card" style="--kpi-accent:#3b82f6"><div class="kpi-label">Ritmo mensual</div><div class="kpi-value sm">' + fmt(monthlyRunRate) + '</div><div class="kpi-sub">recurrente</div></div>';
+  html += '<div class="kpi-card" style="--kpi-accent:#8b5cf6"><div class="kpi-label">Aportado este año</div><div class="kpi-value sm">' + fmt(ytdContributed) + '</div><div class="kpi-sub">YTD ' + new Date().getFullYear() + '</div></div>';
+  html += '<div class="kpi-card" style="--kpi-accent:#10b981"><div class="kpi-label">Proyección anual</div><div class="kpi-value sm">' + fmt(monthlyRunRate * 12) + '</div><div class="kpi-sub">al ritmo actual</div></div>';
+  html += '</div></div>';
+
+  html += '<p class="an-disclaimer">Los indicadores de esta pantalla (XIRR, índice de salud, concentración) son cálculos automáticos a partir de tus datos registrados, con fines informativos. No constituyen asesoramiento financiero.</p>';
+
+  content.innerHTML = html;
+}
 
 /* ===== FORM ===== */
 function resetFormData() {
@@ -3008,36 +3376,30 @@ async function searchYahooTicker(isin) {
 }
 
 async function autoSearchTickers() {
-  const rows = document.querySelectorAll('#price-rows .price-row:not([data-manual="1"])');
+  const rows = Array.from(document.querySelectorAll('#price-rows .price-row:not([data-manual="1"])'))
+    .filter(row => row.dataset.isin && row.querySelector('.price-ticker-inp') && !row.querySelector('.price-ticker-inp').value.trim());
   const btn = document.getElementById('btn-autosearch');
   btn.disabled = true;
   btn.textContent = '🔍 Buscando…';
 
   const summaryEl = document.getElementById('price-summary');
+  rows.forEach(row => { row.querySelector('.price-status').textContent = '🔍'; });
+
   let found = 0, fail = 0;
-
-  for (let row of rows) {
-    const isin = row.dataset.isin;
-    if (!isin) continue; // no ISIN, skip (Crypto por ejemplo)
-
-    // Find the index from the input id
+  const settled = await mapWithConcurrency(rows, 4, row => searchYahooTicker(row.dataset.isin));
+  settled.forEach((res, i) => {
+    const row = rows[i];
     const inp = row.querySelector('.price-ticker-inp');
-    if (!inp || inp.value.trim()) continue; // already has ticker, skip
-
     const statusEl = row.querySelector('.price-status');
-    statusEl.textContent = '🔍';
-
-    try {
-      const ticker = await searchYahooTicker(isin);
-      inp.value = ticker;
+    if (res.status === 'fulfilled') {
+      inp.value = res.value;
       statusEl.textContent = '✅';
       found++;
-    } catch (e) {
+    } else {
       statusEl.textContent = '❓';
       fail++;
     }
-    await new Promise(r => setTimeout(r, 150));
-  }
+  });
 
   summaryEl.textContent = `Auto-búsqueda: ${found} ticker${found !== 1 ? 's' : ''} encontrado${found !== 1 ? 's' : ''}` +
     (fail > 0 ? ` · ${fail} sin resultado` : '');
@@ -3068,6 +3430,24 @@ function timedFetch(url, ms) {
   return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(id));
 }
 
+// Runs async fn(item) over `items` with at most `limit` in flight at once.
+// Each ticker fetch already races up to 4 proxies internally, so uncapped
+// concurrency across many positions could mean 60-80+ simultaneous requests
+// hitting the same free proxies — this keeps that bounded and well-behaved.
+async function mapWithConcurrency(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next < items.length) {
+      const i = next++;
+      try { results[i] = { status: 'fulfilled', value: await fn(items[i]) }; }
+      catch (e) { results[i] = { status: 'rejected', reason: e }; }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
 function parseProxyJson(text) {
   try { return JSON.parse(text); }
   catch {
@@ -3081,7 +3461,7 @@ function parseProxyJson(text) {
 // first proxy that returns valid, parseable JSON wins. Falls back to the
 // second Yahoo host only if every proxy fails on the first one.
 async function fetchYahoo(path) {
-  let lastError;
+  let lastErrors = [];
   for (const host of YAHOO_HOSTS) {
     const url = 'https://' + host + path;
     const attempts = YAHOO_PROXIES.map(async makeProxy => {
@@ -3093,31 +3473,31 @@ async function fetchYahoo(path) {
     try {
       return await Promise.any(attempts);
     } catch (aggErr) {
-      lastError = aggErr;
+      lastErrors = aggErr.errors || [aggErr];
     }
   }
-  throw new Error((lastError && lastError.message) || 'Sin conexión con Yahoo Finance');
+  // If every proxy consistently got a 404, the symbol itself is likely wrong
+  // rather than a connectivity problem — surface that distinction.
+  const all404 = lastErrors.length > 0 && lastErrors.every(e => /404/.test(e?.message || ''));
+  throw new Error(all404 ? 'Ticker no encontrado' : 'Sin conexión con los proxies');
 }
 
-// ── Batch quote fetch: ALL tickers (and FX pairs) resolved in ONE request ──
-// instead of one request per position. This is the main speed/reliability
-// win — 10 positions used to mean up to ~40 proxy round-trips; now it's 1-2.
-async function fetchYahooQuoteBatch(symbols) {
-  const uniq = [...new Set(symbols.filter(Boolean))];
-  if (!uniq.length) return {};
-  const path = '/v7/finance/quote?symbols=' + encodeURIComponent(uniq.join(','));
+// ── Per-ticker price via the chart endpoint (v8) instead of the quote
+// endpoint (v7). Yahoo's /v7/finance/quote increasingly requires an auth
+// "crumb"/cookie and returns 401 without it — and failing there used to take
+// the ENTIRE batch down with it. /v8/finance/chart doesn't need a crumb for
+// a simple current-price lookup, so this is what actually works reliably.
+// Every ticker is still fetched concurrently (not sequentially) and each one
+// races all proxies in parallel — so this keeps the speed win without
+// depending on an endpoint that's prone to being blocked outright.
+async function fetchYahooChartPrice(ticker) {
+  const path = '/v8/finance/chart/' + encodeURIComponent(ticker) + '?interval=1d&range=1d';
   const data = await fetchYahoo(path);
-  const results = data?.quoteResponse?.result || [];
-  const map = {};
-  results.forEach(r => {
-    if (r.symbol && (r.regularMarketPrice || r.regularMarketPrice === 0)) {
-      map[r.symbol] = {
-        price: r.regularMarketPrice,
-        currency: (r.currency || 'USD').toUpperCase()
-      };
-    }
-  });
-  return map;
+  const meta = data?.chart?.result?.[0]?.meta;
+  if (!meta || meta.regularMarketPrice === undefined || meta.regularMarketPrice === null) {
+    throw new Error('Sin precio');
+  }
+  return { price: meta.regularMarketPrice, currency: (meta.currency || 'USD').toUpperCase() };
 }
 
 function gbxAdjust(ticker, price, currency) {
@@ -3172,11 +3552,19 @@ async function fetchAllPrices() {
   const updates = [];
 
   try {
-    // 1) Fetch every ticker's native-currency price in a single batch call
+    // 1) Fetch every ticker's native-currency price concurrently — each one
+    // isolated, so one bad/delisted symbol can't fail the others.
     const tickers = marketItems.map(it => it.raw);
-    const quoteMap = await fetchYahooQuoteBatch(tickers).catch(e => { throw e; });
+    const settled = await mapWithConcurrency(tickers, 5, t => fetchYahooChartPrice(t));
+    const quoteMap = {};
+    const quoteErr = {};
+    settled.forEach((res, i) => {
+      if (res.status === 'fulfilled') quoteMap[tickers[i]] = res.value;
+      else quoteErr[tickers[i]] = res.reason?.message || 'Error';
+    });
 
-    // 2) Work out which FX pairs are actually needed, then fetch them all at once
+    // 2) Work out which FX pairs are actually needed, then fetch them all
+    // concurrently too (also isolated per currency).
     const neededCurrencies = new Set();
     marketItems.forEach(it => {
       const q = quoteMap[it.raw];
@@ -3184,11 +3572,10 @@ async function fetchAllPrices() {
       const { effectiveCurrency } = gbxAdjust(it.raw, q.price, q.currency);
       if (effectiveCurrency !== 'EUR') neededCurrencies.add(effectiveCurrency);
     });
-    const fxPairs = [...neededCurrencies].map(c => c + 'EUR=X');
-    const fxMap = fxPairs.length ? await fetchYahooQuoteBatch(fxPairs).catch(() => ({})) : {};
-    [...neededCurrencies].forEach(c => {
-      const q = fxMap[c + 'EUR=X'];
-      if (q) fxRateCache[c] = q.price;
+    const currencyList = [...neededCurrencies];
+    const fxSettled = await mapWithConcurrency(currencyList, 5, c => fetchYahooChartPrice(c + 'EUR=X'));
+    fxSettled.forEach((res, i) => {
+      if (res.status === 'fulfilled') fxRateCache[currencyList[i]] = res.value.price;
     });
 
     // 3) Apply results per row
@@ -3198,7 +3585,7 @@ async function fetchAllPrices() {
       const q = quoteMap[it.raw];
       if (!q) {
         statusEl.textContent = '❌';
-        if (priceEl) priceEl.textContent = 'Sin precio';
+        if (priceEl) priceEl.textContent = quoteErr[it.raw] || 'Sin precio';
         fail++;
         return;
       }
