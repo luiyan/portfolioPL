@@ -240,6 +240,81 @@ select.form-input { appearance: auto; }
   border-bottom: 2px solid var(--border2); margin-bottom: 4px;
 }
 .price-header-row span { font-size: 9px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* SPREADSHEET / TABLE VIEW */
+.table-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.table-filters select {
+  background: var(--bg2); border: 1px solid var(--border); color: var(--text2);
+  font-size: 11px; padding: 6px 8px; border-radius: 6px; outline: none; font-family: inherit;
+  flex: 1 1 auto; min-width: 110px;
+}
+.table-filters select:focus { border-color: var(--accent); }
+.table-filters .filt-reset {
+  padding: 6px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  border: 1px solid var(--border); background: var(--bg2); color: var(--text2); cursor: pointer;
+}
+
+.table-wrap { width: 100%; }
+.sheet-table { width: 100%; border-collapse: collapse; background: var(--bg2); border-radius: var(--radius); overflow: hidden; }
+.sheet-table th {
+  text-align: left; font-size: 10px; font-weight: 700; color: var(--text3);
+  text-transform: uppercase; letter-spacing: 0.4px; padding: 8px 8px; border-bottom: 2px solid var(--border2);
+  background: var(--bg3);
+}
+.sheet-table td {
+  padding: 6px 8px; border-bottom: 1px solid var(--border); font-size: 12px; vertical-align: middle;
+}
+.sheet-table tbody tr:hover { background: var(--bg3); }
+.sheet-table tbody tr.closed-pos { opacity: 0.55; }
+
+.cell-input {
+  width: 100%; min-width: 0; background: transparent; border: 1px solid transparent;
+  color: var(--text); font-size: 12px; padding: 4px 5px; border-radius: 5px; outline: none;
+  font-family: inherit;
+}
+.cell-input.mono { font-family: 'SF Mono', monospace; }
+.cell-input:hover { border-color: var(--border2); background: var(--bg); }
+.cell-input:focus { border-color: var(--accent); background: var(--bg); }
+select.cell-input { appearance: auto; }
+.cell-static { padding: 4px 5px; display: block; }
+.cell-name { font-weight: 600; color: #f1f5f9; }
+.cell-brokers { font-size: 10px; color: var(--text3); line-height: 1.5; }
+.cell-link {
+  background: none; border: none; color: var(--accent2); font-weight: 600; cursor: pointer;
+  padding: 4px 5px; text-align: left; font-family: inherit; font-size: 12px;
+  text-decoration: underline; text-underline-offset: 2px; text-decoration-color: rgba(96,165,250,0.35);
+}
+.cell-link:hover { text-decoration-color: var(--accent2); }
+.cell-isin-wrap { display: flex; align-items: center; gap: 4px; }
+.sheet-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.sheet-act {
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text2);
+  font-size: 13px; padding: 4px 8px; border-radius: 6px; cursor: pointer; line-height: 1;
+}
+.sheet-act.del { color: var(--red); border-color: rgba(239,68,68,0.25); }
+.sheet-act.del.confirm { background: var(--red); color: #fff; border-color: var(--red); font-size: 10px; font-weight: 700; padding: 4px 8px; }
+
+/* At narrow widths, the table becomes a stacked list of label/value rows —
+   this is what removes lateral scrolling entirely on mobile. */
+@media (max-width: 760px) {
+  .sheet-table thead { display: none; }
+  .sheet-table, .sheet-table tbody, .sheet-table tr, .sheet-table td { display: block; width: 100%; }
+  .sheet-table tr {
+    border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; padding: 6px 0;
+  }
+  .sheet-table td {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid var(--border); padding: 7px 10px;
+  }
+  .sheet-table td:last-child { border-bottom: none; }
+  .sheet-table td::before {
+    content: attr(data-label); font-size: 10px; font-weight: 700; color: var(--text3);
+    text-transform: uppercase; letter-spacing: 0.4px; flex-shrink: 0;
+  }
+  .sheet-table td .cell-input, .sheet-table td .cell-static { text-align: right; }
+  .cell-name, .cell-link { text-align: right; }
+  .cell-isin-wrap { justify-content: flex-end; }
+}
 </style>
 </head>
 <body>
@@ -326,6 +401,107 @@ select.form-input { appearance: auto; }
   </div>
 </div>
 
+<!-- TABLE / SPREADSHEET PAGE -->
+<div class="page" id="page-table" style="max-width:none">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px">
+    <h1>Tabla</h1>
+    <div style="display:flex;gap:6px">
+      <button onclick="addNewPosition()" style="background:var(--accent);border:none;color:#fff;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer">+ Nueva</button>
+      <button onclick="openPriceUpdate()" style="background:var(--bg3);border:1px solid var(--border2);color:var(--text2);border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;cursor:pointer">🔄 Precios</button>
+    </div>
+  </div>
+  <p class="subtitle" id="table-subtitle"></p>
+
+  <!-- LIST VIEW: every position -->
+  <div id="table-list-view">
+    <input id="table-search" type="text" placeholder="🔍 Buscar por nombre o ISIN…"
+      style="width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);
+      border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:8px;outline:none;"
+      oninput="onTableFilterChange()">
+
+    <div class="table-filters" id="table-filters"></div>
+
+    <div class="table-wrap">
+      <table class="sheet-table" id="sheet-table">
+        <thead>
+          <tr>
+            <th style="min-width:130px">Nombre</th>
+            <th style="min-width:110px">ISIN / ID</th>
+            <th style="min-width:80px">Tipo</th>
+            <th style="min-width:120px">Sector</th>
+            <th style="min-width:120px">Emisor</th>
+            <th style="min-width:100px">Broker(s)</th>
+            <th style="min-width:100px">Ticker</th>
+            <th style="min-width:90px">Precio</th>
+            <th style="min-width:90px">P. medio</th>
+            <th style="min-width:80px">Unidades</th>
+            <th style="min-width:100px">Coste</th>
+            <th style="min-width:100px">Valor</th>
+            <th style="min-width:90px">P&amp;L €</th>
+            <th style="min-width:70px">P&amp;L %</th>
+            <th style="min-width:70px">TER %</th>
+            <th style="min-width:80px">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="table-rows"></tbody>
+      </table>
+    </div>
+    <p id="table-empty" class="empty" style="display:none;margin-top:10px">Sin resultados con estos filtros</p>
+  </div>
+
+  <!-- DRILLDOWN VIEW: one position + its transactions, same table format -->
+  <div id="table-drill-view" style="display:none">
+    <div class="table-filters" id="drill-toolbar"></div>
+
+    <div class="table-wrap" style="margin-bottom:16px">
+      <table class="sheet-table">
+        <thead>
+          <tr>
+            <th style="min-width:130px">Nombre</th>
+            <th style="min-width:110px">ISIN / ID</th>
+            <th style="min-width:80px">Tipo</th>
+            <th style="min-width:120px">Sector</th>
+            <th style="min-width:120px">Emisor</th>
+            <th style="min-width:100px">Broker(s)</th>
+            <th style="min-width:100px">Ticker</th>
+            <th style="min-width:90px">Precio</th>
+            <th style="min-width:90px">P. medio</th>
+            <th style="min-width:80px">Unidades</th>
+            <th style="min-width:100px">Coste</th>
+            <th style="min-width:100px">Valor</th>
+            <th style="min-width:90px">P&amp;L €</th>
+            <th style="min-width:70px">P&amp;L %</th>
+            <th style="min-width:70px">TER %</th>
+            <th style="min-width:80px">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="drill-summary-row"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title">Transacciones</div>
+    <div class="table-wrap">
+      <table class="sheet-table">
+        <thead>
+          <tr>
+            <th style="min-width:120px">Fecha</th>
+            <th style="min-width:80px">Tipo</th>
+            <th style="min-width:130px">Aporte</th>
+            <th style="min-width:90px">Unidades</th>
+            <th style="min-width:100px">Precio/ud</th>
+            <th style="min-width:100px">Coste</th>
+            <th style="min-width:120px">Broker</th>
+            <th style="min-width:70px">TER %</th>
+            <th style="min-width:140px">Notas</th>
+            <th style="min-width:70px">Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="drill-tx-rows"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: Update value -->
 <div class="modal-overlay" id="modal-value">
   <div class="modal">
@@ -383,6 +559,18 @@ select.form-input { appearance: auto; }
     <div style="margin-top:12px;display:flex;gap:8px">
       <button class="btn btn-primary" onclick="saveGroupIsin()">Guardar</button>
       <button class="btn btn-secondary" onclick="closeModal('modal-isin')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-name">
+  <div class="modal">
+    <h3>Renombrar posición</h3>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:12px">Se actualizará en <strong>todas</strong> las transacciones de esta posición</p>
+    <input class="form-input" id="edit-name" placeholder="iShares Core MSCI World" maxlength="80">
+    <div style="margin-top:12px;display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="saveGroupName()">Guardar</button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-name')">Cancelar</button>
     </div>
   </div>
 </div>
@@ -474,6 +662,10 @@ select.form-input { appearance: auto; }
   <button class="nav-btn" onclick="goTo('add')" data-page="add">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
     Añadir
+  </button>
+  <button class="nav-btn" onclick="goTo('table')" data-page="table">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
+    Tabla
   </button>
   <button class="nav-btn" onclick="goTo('data')" data-page="data">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
@@ -713,6 +905,7 @@ let filterBrokers = new Set(['all']);
 let editingTxId = null;
 let editingFromIsin = null;
 let detailIsin = null;
+let detailReturnPage = 'portfolio';
 let scheduledPlans = {};
 let distributions = {};
 let pnlOverrides  = {};
@@ -725,6 +918,7 @@ const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const fmt = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
 const fmtN = n => new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(n);
 const esc = s => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+const escAttr = s => esc(s).replace(/"/g, '&quot;');
 const getBroker = id => BROKERS.find(b => b.id === id) || BROKERS[BROKERS.length - 1];
 const getContrib = id => CONTRIBS.find(c => c.id === id) || CONTRIBS[3];
 const getSector = id => SECTORS.find(s => s.id === id) || SECTORS[SECTORS.length - 1];
@@ -822,7 +1016,7 @@ function toggleSchedulePlan(isinOrId) {
     scheduledPlans[isinOrId] = { ...plan, active: false };
     save();
     toast('⏹ Programación parada');
-    showDetail(isinOrId);
+    refreshPositionView(isinOrId);
     return;
   }
 
@@ -855,7 +1049,7 @@ function toggleSchedulePlan(isinOrId) {
   };
   save();
   toast('📅 Programación activa — día ' + dayFromTx + ' de cada mes');
-  showDetail(isinOrId);
+  refreshPositionView(isinOrId);
 }
 
 /* ===== NAVIGATION ===== */
@@ -868,15 +1062,20 @@ function goTo(page) {
   if (page === 'portfolio') renderPortfolio();
   if (page === 'add') renderForm();
   if (page === 'data') updateDataInfo();
+  if (page === 'table') renderTable();
 }
 
 /* ===== GROUPING BY ISIN ===== */
-function getGroups() {
-  const isAll = filterBrokers.has('all');
-  let filtered = isAll ? txs : txs.filter(t => filterBrokers.has(t.broker));
+function getGroups(opts) {
+  opts = opts || {};
+  const brokerFilter = opts.brokerFilter || filterBrokers;
+  const isAll = brokerFilter.has('all');
+  let filtered = isAll ? txs : txs.filter(t => brokerFilter.has(t.broker));
 
   // Apply text search filter
-  const searchTerm = (document.getElementById('port-search')?.value || '').trim().toLowerCase();
+  const searchTerm = (opts.searchTerm !== undefined
+    ? opts.searchTerm
+    : (document.getElementById('port-search')?.value || '')).trim().toLowerCase();
 
   const map = {};
   filtered.forEach(tx => {
@@ -1064,7 +1263,7 @@ function renderPortfolio() {
       ? '<span style="color:' + (g.realizedPnl >= 0 ? '#34d399' : 'var(--red)') + '">⚡ ' + (g.realizedPnl >= 0 ? '+' : '') + fmt(g.realizedPnl) + ' real.</span>'
       : '';
 
-    html += '<div class="pos-card" onclick="showDetail(\'' + esc(key) + '\')">' +
+    html += '<div class="pos-card" onclick="detailReturnPage=\'portfolio\';showDetail(\'' + esc(key) + '\')">' +
       '<div class="layer-dot" style="background:' + brokerColor + '"></div>' +
       '<div class="pos-info">' +
         '<div class="pos-name">' + closedBadge + pensionBadge + excludeBadge + esc(g.name) +
@@ -1106,6 +1305,503 @@ function toggleFilter(bid) {
   }
   renderPortfolio();
 }
+
+/* ===== TABLE / SPREADSHEET VIEW ===== */
+let tableFilters = { type: 'all', sector: 'all', issuer: 'all', broker: 'all' };
+let tableFiltersBuilt = false;
+
+function buildTableFilters() {
+  const el = document.getElementById('table-filters');
+  const opt = (id, label) => `<option value="${id}">${esc(label)}</option>`;
+  el.innerHTML = `
+    <select id="tf-type" onchange="onTableFilterChange()">
+      <option value="all">Todos los tipos</option>
+      ${TYPES.map(t => opt(t.id, t.label)).join('')}
+    </select>
+    <select id="tf-sector" onchange="onTableFilterChange()">
+      <option value="all">Todos los sectores</option>
+      ${SECTORS.map(s => opt(s.id, s.label)).join('')}
+    </select>
+    <select id="tf-issuer" onchange="onTableFilterChange()">
+      <option value="all">Todos los emisores</option>
+      ${ISSUERS.map(i => opt(i.id, i.label)).join('')}
+    </select>
+    <select id="tf-broker" onchange="onTableFilterChange()">
+      <option value="all">Todos los brokers</option>
+      ${BROKERS.map(b => opt(b.id, b.label)).join('')}
+    </select>
+    <button class="filt-reset" onclick="resetTableFilters()">✕ Limpiar</button>
+  `;
+  tableFiltersBuilt = true;
+}
+
+function resetTableFilters() {
+  tableFilters = { type: 'all', sector: 'all', issuer: 'all', broker: 'all' };
+  document.getElementById('table-search').value = '';
+  ['tf-type', 'tf-sector', 'tf-issuer', 'tf-broker'].forEach(id => {
+    const e = document.getElementById(id);
+    if (e) e.value = 'all';
+  });
+  renderTable();
+}
+
+function onTableFilterChange() {
+  tableFilters.type = document.getElementById('tf-type')?.value || 'all';
+  tableFilters.sector = document.getElementById('tf-sector')?.value || 'all';
+  tableFilters.issuer = document.getElementById('tf-issuer')?.value || 'all';
+  tableFilters.broker = document.getElementById('tf-broker')?.value || 'all';
+  renderTable();
+}
+
+function selectOptions(list, current) {
+  return list.map(o => `<option value="${o.id}" ${o.id === current ? 'selected' : ''}>${esc(o.label)}</option>`).join('');
+}
+
+function renderTable() {
+  if (tableDrillKey) { renderPositionDrilldown(tableDrillKey); return; }
+
+  document.getElementById('table-list-view').style.display = 'block';
+  document.getElementById('table-drill-view').style.display = 'none';
+  if (!tableFiltersBuilt) buildTableFilters();
+
+  const searchTerm = document.getElementById('table-search')?.value || '';
+  let groups = getGroups({ brokerFilter: new Set(['all']), searchTerm });
+
+  const latestOf = g => [...g.txs].sort((a, b) => b.date.localeCompare(a.date))[0];
+
+  if (tableFilters.type !== 'all') groups = groups.filter(g => g.type === tableFilters.type);
+  if (tableFilters.sector !== 'all') groups = groups.filter(g => (latestOf(g)?.sector) === tableFilters.sector);
+  if (tableFilters.issuer !== 'all') groups = groups.filter(g => (latestOf(g)?.issuer) === tableFilters.issuer);
+  if (tableFilters.broker !== 'all') groups = groups.filter(g => g.brokers.has(tableFilters.broker));
+
+  document.getElementById('table-subtitle').textContent =
+    `${groups.length} posición${groups.length !== 1 ? 'es' : ''}`;
+
+  const tbody = document.getElementById('table-rows');
+  const emptyEl = document.getElementById('table-empty');
+
+  if (!groups.length) {
+    tbody.innerHTML = '';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+
+  tbody.innerHTML = groups.map(g => buildGroupRowHtml(g, { navigable: true })).join('');
+}
+
+// Renders one <tr> for a position — shared by the main list and the
+// drilldown summary row so both use exactly the same table format.
+function buildGroupRowHtml(g, opts) {
+  opts = opts || {};
+  const key = g.isin || g.txs[0]?.id;
+  const lastTx = [...g.txs].sort((a, b) => b.date.localeCompare(a.date))[0];
+  const sector = lastTx?.sector || 'global';
+  const issuer = lastTx?.issuer || 'na';
+  const brokersLabel = [...g.brokers].map(b => getBroker(b).label).join(', ');
+  const pnlCls = g.pnl >= 0 ? 'up' : 'down';
+  const kAttr = esc(key);
+
+  const singleTx = g.txs.length === 1 ? g.txs[0] : null;
+  const canEditAmounts = !!singleTx && g.type !== 'Pension';
+  const aggTitle = 'title="Múltiples transacciones — edita cada una en Transacciones, debajo"';
+
+  const nameCell = opts.navigable
+    ? `<button class="cell-link cell-name" data-nav-key="${kAttr}">${esc(g.name)}</button>`
+    : `<span class="cell-static cell-name">${esc(g.name)}</span>`;
+  const isinCell = opts.navigable
+    ? `<button class="cell-link mono" data-nav-key="${kAttr}">${g.isin ? esc(g.isin) : '<span style="color:var(--text3)">sin ISIN</span>'}</button>`
+    : `<span class="cell-static mono">${g.isin ? esc(g.isin) : '<span style="color:var(--text3)">sin ISIN</span>'}</span>`;
+
+  return `<tr class="${g.isClosed ? 'closed-pos' : ''}">
+      <td data-label="Nombre">${nameCell}</td>
+      <td data-label="ISIN/ID">
+        <div class="cell-isin-wrap">
+          ${isinCell}
+          ${g.isin ? `<button class="sheet-act" data-copy="${escAttr(g.isin)}" title="Copiar ISIN">📋</button>` : ''}
+        </div>
+      </td>
+      <td data-label="Tipo">
+        <select class="cell-input" data-key="${kAttr}" data-field="type">${selectOptions(TYPES, g.type)}</select>
+      </td>
+      <td data-label="Sector">
+        <select class="cell-input" data-key="${kAttr}" data-field="sector">${selectOptions(SECTORS, sector)}</select>
+      </td>
+      <td data-label="Emisor">
+        <select class="cell-input" data-key="${kAttr}" data-field="issuer">${selectOptions(ISSUERS, issuer)}</select>
+      </td>
+      <td data-label="Broker(s)"><span class="cell-static cell-brokers">${esc(brokersLabel)}</span></td>
+      <td data-label="Ticker"><input class="cell-input mono" data-key="${kAttr}" data-field="priceTicker" value="${escAttr(lastTx?.priceTicker || '')}" placeholder="—"></td>
+      <td data-label="Precio"><input class="cell-input" type="number" step="0.0001" data-key="${kAttr}" data-field="currentPrice" value="${g.currentPrice || ''}"></td>
+      <td data-label="P. medio">${canEditAmounts
+        ? `<input class="cell-input" type="number" step="0.0001" data-key="${kAttr}" data-field="avgPrice" value="${singleTx.avgPrice || 0}">`
+        : `<span class="cell-static" ${aggTitle}>${fmt(g.avgPrice || 0)}</span>`}</td>
+      <td data-label="Unidades">${canEditAmounts
+        ? `<input class="cell-input" type="number" step="0.000001" data-key="${kAttr}" data-field="units" value="${singleTx.units || 0}">`
+        : `<span class="cell-static" ${aggTitle}>${fmtN(g.totalUnits || 0)}</span>`}</td>
+      <td data-label="Coste">${canEditAmounts
+        ? `<input class="cell-input" type="number" step="0.01" data-key="${kAttr}" data-field="cost" value="${singleTx.cost || 0}">`
+        : `<span class="cell-static" ${aggTitle}>${fmt(g.effectiveCost || 0)}</span>`}</td>
+      <td data-label="Valor">${canEditAmounts
+        ? `<input class="cell-input" type="number" step="0.01" data-key="${kAttr}" data-field="value" value="${(g.currentValue || 0).toFixed(2)}">`
+        : `<span class="cell-static" ${aggTitle}>${fmt(g.currentValue || 0)}</span>`}</td>
+      <td data-label="P&amp;L €"><span class="cell-static ${pnlCls}">${fmt(g.pnl || 0)}</span></td>
+      <td data-label="P&amp;L %"><span class="cell-static ${pnlCls}">${(g.pnlPct || 0).toFixed(1)}%</span></td>
+      <td data-label="TER %"><input class="cell-input" type="number" step="0.01" min="0" data-key="${kAttr}" data-field="annualCost" value="${lastTx?.annualCost || ''}"></td>
+      <td data-label="Acciones">
+        <div class="sheet-actions">
+          <button class="sheet-act dup" data-act="dup" data-key="${kAttr}" title="Duplicar como plantilla">📋</button>
+          <button class="sheet-act del" data-act="del" data-key="${kAttr}" title="Eliminar posición">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+}
+
+// ── DRILLDOWN: same table format, scoped to one position + its transactions ─
+let tableDrillKey = null;
+
+function openTableDrilldown(key) {
+  tableDrillKey = key;
+  renderTable();
+}
+
+function closeTableDrilldown() {
+  tableDrillKey = null;
+  renderTable();
+}
+
+// Used by the group-level modals (price/TER/ISIN/name/distributions/P&L/plan
+// value) after saving: if we're inside the table drilldown, stay there and
+// just refresh it; otherwise fall back to the classic card-style detail page.
+function refreshPositionView(key) {
+  if (tableDrillKey) {
+    tableDrillKey = key;
+    renderTable();
+  } else {
+    showDetail(key);
+  }
+}
+
+function renderPositionDrilldown(key) {
+  const groups = getGroups({ brokerFilter: new Set(['all']), searchTerm: '' });
+  const group = groups.find(g => (g.isin || g.txs[0]?.id) === key);
+  if (!group) { tableDrillKey = null; renderTable(); return; }
+
+  document.getElementById('table-list-view').style.display = 'none';
+  document.getElementById('table-drill-view').style.display = 'block';
+  document.getElementById('table-subtitle').textContent =
+    `${group.txs.length} transacción${group.txs.length !== 1 ? 'es' : ''} de ${group.name}`;
+
+  document.getElementById('drill-toolbar').innerHTML = `
+    <button class="filt-reset" onclick="closeTableDrilldown()">← Todas las posiciones</button>
+    <button class="filt-reset" onclick="addTxToPosition('${escAttr(key)}')">+ Nueva transacción</button>
+    <button class="filt-reset" onclick="duplicateGroupAsTemplate('${escAttr(key)}')">📋 Duplicar posición</button>
+  `;
+
+  document.getElementById('drill-summary-row').innerHTML = buildGroupRowHtml(group, { navigable: false });
+
+  const sortedTxs = [...group.txs].sort((a, b) => b.date.localeCompare(a.date));
+  document.getElementById('drill-tx-rows').innerHTML = sortedTxs.map(tx => {
+    const tAttr = esc(tx.id);
+    return `<tr>
+      <td data-label="Fecha"><input class="cell-input" type="date" data-tx="${tAttr}" data-field="date" value="${tx.date || ''}"></td>
+      <td data-label="Tipo">
+        <select class="cell-input" data-tx="${tAttr}" data-field="txType">
+          <option value="buy" ${tx.txType !== 'sell' ? 'selected' : ''}>Compra</option>
+          <option value="sell" ${tx.txType === 'sell' ? 'selected' : ''}>Venta</option>
+        </select>
+      </td>
+      <td data-label="Aporte">
+        <select class="cell-input" data-tx="${tAttr}" data-field="contribType">${selectOptions(CONTRIBS, tx.contribType || 'ninguno')}</select>
+      </td>
+      <td data-label="Unidades"><input class="cell-input" type="number" step="0.000001" data-tx="${tAttr}" data-field="units" value="${tx.units || 0}"></td>
+      <td data-label="Precio/ud"><input class="cell-input" type="number" step="0.0001" data-tx="${tAttr}" data-field="avgPrice" value="${tx.avgPrice || 0}"></td>
+      <td data-label="Coste"><input class="cell-input" type="number" step="0.01" data-tx="${tAttr}" data-field="cost" value="${tx.cost || 0}"></td>
+      <td data-label="Broker">
+        <select class="cell-input" data-tx="${tAttr}" data-field="broker">${selectOptions(BROKERS, tx.broker)}</select>
+      </td>
+      <td data-label="TER %"><input class="cell-input" type="number" step="0.01" min="0" data-tx="${tAttr}" data-field="annualCost" value="${tx.annualCost || ''}"></td>
+      <td data-label="Notas"><input class="cell-input" type="text" data-tx="${tAttr}" data-field="notes" value="${escAttr(tx.notes || '')}" placeholder="—"></td>
+      <td data-label="Acciones">
+        <div class="sheet-actions">
+          <button class="sheet-act" data-tx-act="dup" data-tx="${tAttr}" title="Duplicar transacción">📋</button>
+          <button class="sheet-act del" data-tx-act="del" data-tx="${tAttr}" title="Eliminar transacción">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Add a new transaction to the position currently drilled into ──────────
+function addTxToPosition(key) {
+  const src = latestTxForKey(key);
+  if (!src) return;
+  const newTx = {
+    ...src,
+    id: genId(),
+    units: 0, cost: 0, avgPrice: src.avgPrice || 0,
+    txType: 'buy',
+    date: today(),
+    notes: '',
+    pending: false,
+    scheduledDay: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  txs.push(newTx);
+  save();
+  toast('✓ Transacción añadida');
+  renderTable();
+}
+
+// ── Duplicate one specific transaction as a template for a new one, staying
+//    in the same position (unlike duplicating the whole position, this keeps
+//    the ISIN — it's just another movement on the same holding) ───────────
+function duplicateTxInline(txId) {
+  const src = txs.find(t => t.id === txId);
+  if (!src) return;
+  const clone = {
+    ...src,
+    id: genId(),
+    date: today(),
+    notes: src.notes || '',
+    pending: false,
+    scheduledDay: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  txs.push(clone);
+  save();
+  toast('✓ Transacción duplicada — edítala arriba');
+  renderTable();
+}
+
+// ── Edit a single transaction field inline, with the same units/price/cost
+//    recalculation used elsewhere (anchored on units) ──────────────────────
+const TX_AMOUNT_FIELDS = ['units', 'cost', 'avgPrice'];
+
+function updateTxField(txId, field, rawValue) {
+  const tx = txs.find(t => t.id === txId);
+  if (!tx) return;
+
+  if (TX_AMOUNT_FIELDS.includes(field)) {
+    const value = parseFloat(rawValue);
+    if (isNaN(value) || value < 0) { toast('Valor inválido'); renderTable(); return; }
+    if (field === 'units') { tx.units = value; tx.cost = parseFloat((value * (tx.avgPrice || 0)).toFixed(2)); }
+    else if (field === 'avgPrice') { tx.avgPrice = value; tx.cost = parseFloat((value * (tx.units || 0)).toFixed(2)); }
+    else if (field === 'cost') { tx.cost = value; tx.avgPrice = tx.units > 0 ? parseFloat((value / tx.units).toFixed(4)) : 0; }
+  } else if (field === 'annualCost') {
+    const value = parseFloat(rawValue);
+    if (isNaN(value) || value < 0) { toast('Valor inválido'); renderTable(); return; }
+    tx.annualCost = value;
+  } else {
+    tx[field] = rawValue;
+  }
+  tx.updatedAt = new Date().toISOString();
+  save();
+  toast('✓ Actualizado');
+  renderTable();
+  if (document.getElementById('page-portfolio')?.classList.contains('active')) renderPortfolio();
+}
+
+// ── Delete a single transaction from the drilldown — double-tap to confirm ─
+let pendingDeleteTxId = null;
+let pendingDeleteTxTimer = null;
+
+function deleteTxInline(txId, btn) {
+  if (pendingDeleteTxId === txId) {
+    clearTimeout(pendingDeleteTxTimer);
+    pendingDeleteTxId = null;
+    txs = txs.filter(t => t.id !== txId);
+    save();
+    toast('✓ Transacción eliminada');
+    renderTable();
+    if (document.getElementById('page-portfolio')?.classList.contains('active')) renderPortfolio();
+  } else {
+    if (pendingDeleteTxTimer) clearTimeout(pendingDeleteTxTimer);
+    pendingDeleteTxId = txId;
+    if (btn) { btn.textContent = '¿Seguro?'; btn.classList.add('confirm'); }
+    pendingDeleteTxTimer = setTimeout(() => { pendingDeleteTxId = null; renderTable(); }, 3000);
+  }
+}
+
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.classList && el.classList.contains('cell-input') && el.dataset.tx && el.dataset.field) {
+    updateTxField(el.dataset.tx, el.dataset.field, el.value);
+  }
+});
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-tx-act]');
+  if (!btn) return;
+  if (btn.dataset.txAct === 'del') deleteTxInline(btn.dataset.tx, btn);
+  if (btn.dataset.txAct === 'dup') duplicateTxInline(btn.dataset.tx);
+});
+
+// Any edit in the sheet updates the field on every transaction sharing that
+// position key, then persists and re-renders — mirroring how the existing
+// "update ISIN / TER / price" modals already behave.
+const AMOUNT_FIELDS = ['units', 'cost', 'avgPrice', 'value'];
+
+function updateGroupField(key, field, rawValue) {
+  if (AMOUNT_FIELDS.includes(field)) return updateSingleTxAmount(key, field, rawValue);
+
+  let value = rawValue;
+  if (['currentPrice', 'annualCost'].includes(field)) {
+    value = parseFloat(rawValue);
+    if (isNaN(value) || value < 0) { toast('Valor inválido'); renderTable(); return; }
+  }
+
+  let touched = 0;
+  txs.forEach(t => {
+    if ((t.isin || t.id) === key) {
+      t[field] = value;
+      t.updatedAt = new Date().toISOString();
+      touched++;
+    }
+  });
+  if (!touched) return;
+  save();
+  toast('✓ Actualizado');
+  renderTable();
+  if (document.getElementById('page-portfolio')?.classList.contains('active')) renderPortfolio();
+}
+
+// Units, cost, avg price, and value are mutually dependent (cost = units ×
+// avgPrice; value = units × currentPrice). Editing any one recalculates the
+// others, anchored on units. Only available for single-transaction positions
+// — a multi-buy position's totals are aggregates, not a single editable row.
+function updateSingleTxAmount(key, field, rawValue) {
+  const value = parseFloat(rawValue);
+  if (isNaN(value) || value < 0) { toast('Valor inválido'); renderTable(); return; }
+
+  const list = txs.filter(t => (t.isin || t.id) === key);
+  if (list.length !== 1) { toast('No editable: esta posición tiene varias transacciones'); renderTable(); return; }
+  const tx = list[0];
+
+  if (field === 'units') {
+    tx.units = value;
+    tx.cost = parseFloat((value * (tx.avgPrice || 0)).toFixed(2));
+  } else if (field === 'avgPrice') {
+    tx.avgPrice = value;
+    tx.cost = parseFloat((value * (tx.units || 0)).toFixed(2));
+  } else if (field === 'cost') {
+    tx.cost = value;
+    tx.avgPrice = tx.units > 0 ? parseFloat((value / tx.units).toFixed(4)) : 0;
+  } else if (field === 'value') {
+    if (!tx.units) { toast('Define primero las unidades'); renderTable(); return; }
+    tx.currentPrice = parseFloat((value / tx.units).toFixed(4));
+  }
+  tx.updatedAt = new Date().toISOString();
+  save();
+  toast('✓ Actualizado (recalculado)');
+  renderTable();
+  if (document.getElementById('page-portfolio')?.classList.contains('active')) renderPortfolio();
+}
+
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.classList && el.classList.contains('cell-input') && el.dataset.key && el.dataset.field) {
+    updateGroupField(el.dataset.key, el.dataset.field, el.value);
+  }
+});
+
+function latestTxForKey(key) {
+  const list = txs.filter(t => (t.isin || t.id) === key);
+  if (!list.length) return null;
+  return [...list].sort((a, b) => b.date.localeCompare(a.date))[0];
+}
+
+// ── Add a brand-new blank position, then open its drilldown to fill it in ──
+function addNewPosition() {
+  const id = genId();
+  const newTx = {
+    id, isin: null, name: 'Nueva posición', type: 'ETF', broker: 'trade_republic',
+    txType: 'buy', contribType: 'ninguno',
+    cost: 0, units: 0, avgPrice: 0, currentPrice: 0, annualCost: 0,
+    sector: 'global', issuer: 'na', issuerCustom: '',
+    date: today(), notes: '', priceTicker: '',
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+  };
+  txs.push(newTx);
+  save();
+  toast('✓ Nueva posición creada');
+  goTo('table');
+  openTableDrilldown(id);
+}
+
+// ── Duplicate an existing position as a template for a new, independent one ─
+// (isin cleared so it doesn't merge with the source position) then open its
+// drilldown — that's where renaming / assigning a new ISIN happens.
+function duplicateGroupAsTemplate(key) {
+  const src = latestTxForKey(key);
+  if (!src) return;
+  const newId = genId();
+  const clone = {
+    ...src,
+    id: newId,
+    isin: null,
+    name: (src.name || 'Posición') + ' (copia)',
+    cost: 0, units: 0, avgPrice: 0,
+    txType: 'buy',
+    date: today(),
+    notes: '',
+    pending: false,
+    scheduledDay: null,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  txs.push(clone);
+  save();
+  toast('✓ Plantilla copiada — edítala como nueva posición');
+  goTo('table');
+  openTableDrilldown(newId);
+}
+
+// ── Delete an entire position (all its transactions) — double-tap to confirm,
+//    same pattern used for deleting a single transaction in the detail view.
+let pendingDeleteGroupKey = null;
+let pendingDeleteGroupTimer = null;
+
+function deleteGroupRow(key, btn) {
+  if (pendingDeleteGroupKey === key) {
+    clearTimeout(pendingDeleteGroupTimer);
+    pendingDeleteGroupKey = null;
+    const removed = txs.filter(t => (t.isin || t.id) === key).length;
+    txs = txs.filter(t => (t.isin || t.id) !== key);
+    save();
+    toast('✓ Posición eliminada (' + removed + ' tx)');
+    renderTable();
+    if (document.getElementById('page-portfolio')?.classList.contains('active')) renderPortfolio();
+  } else {
+    if (pendingDeleteGroupTimer) clearTimeout(pendingDeleteGroupTimer);
+    pendingDeleteGroupKey = key;
+    if (btn) { btn.textContent = '¿Seguro?'; btn.classList.add('confirm'); }
+    pendingDeleteGroupTimer = setTimeout(() => {
+      pendingDeleteGroupKey = null;
+      renderTable();
+    }, 3000);
+  }
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.sheet-act');
+  if (!btn) return;
+  const key = btn.dataset.key;
+  if (btn.dataset.act === 'dup') duplicateGroupAsTemplate(key);
+  if (btn.dataset.act === 'del') deleteGroupRow(key, btn);
+});
+
+document.addEventListener('click', e => {
+  const copyBtn = e.target.closest('[data-copy]');
+  if (copyBtn) { copyToClipboard(copyBtn.dataset.copy, e); return; }
+
+  const navBtn = e.target.closest('.cell-link');
+  if (navBtn && navBtn.dataset.navKey) {
+    openTableDrilldown(navBtn.dataset.navKey);
+  }
+});
 
 /* ===== FORM ===== */
 function resetFormData() {
@@ -1455,13 +2151,15 @@ function showDetail(isinOrId) {
   const isExcluded = !!(positionSettings[isinOrId]?.excludeFromGlobal);
 
   let html = '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px">' +
-    '<button class="detail-back" onclick="goTo(\'portfolio\')">← Portfolio</button>' +
+    '<button class="detail-back" onclick="goTo(detailReturnPage)">← ' + (detailReturnPage === 'table' ? 'Tabla' : 'Portfolio') + '</button>' +
     '<div class="detail-actions">' +
       '<button onclick="addToPosition(\'' + esc(isinOrId) + '\')">+ Compra</button>' +
       (!isPension ? '<button onclick="updateGroupPrice(\'' + esc(isinOrId) + '\')">Actualizar precio</button>' : '') +
       (isPension ? '<button onclick="openPlanValue(\'' + esc(isinOrId) + '\')" style="background:rgba(139,92,246,0.15);color:#a78bfa;border-color:rgba(139,92,246,0.4)">📊 Valor del plan</button>' : '') +
+      '<button onclick="updateGroupName(\'' + esc(isinOrId) + '\')">✏️ Renombrar</button>' +
       '<button onclick="updateGroupTer(\'' + esc(isinOrId) + '\')">Actualizar TER</button>' +
       '<button onclick="updateGroupIsin(\'' + esc(isinOrId) + '\')">Actualizar ISIN</button>' +
+      '<button onclick="duplicateGroupAsTemplate(\'' + esc(isinOrId) + '\')">📋 Duplicar como plantilla</button>' +
       '<button onclick="updateDistributions(\'' + esc(isinOrId) + '\')" style="' +
         (distributions[isinOrId] ? 'background:rgba(52,211,153,0.12);color:#34d399;border-color:rgba(52,211,153,0.3)' : '') +
         '">💰 Distribuciones</button>' +
@@ -1479,7 +2177,10 @@ function showDetail(isinOrId) {
     '</div></div>';
 
   html += '<h2>' + (isPension ? '🏦 ' : '') + esc(name) + (isClosed ? ' <span style="font-size:12px;background:rgba(16,185,129,0.15);color:#34d399;padding:2px 7px;border-radius:4px">CERRADO</span>' : '') + '</h2>';
-  if (latest.isin) html += '<p style="font-family:monospace;color:var(--accent2);font-size:12px;margin-bottom:14px">' + (latest.type === 'Crypto' ? 'Ticker: ' : 'ISIN: ') + esc(latest.isin) + '</p>';
+  if (latest.isin) html += '<p style="font-family:monospace;color:var(--accent2);font-size:12px;margin-bottom:14px;display:flex;align-items:center;gap:6px">' +
+    '<span>' + (latest.type === 'Crypto' ? 'Ticker: ' : 'ISIN: ') + esc(latest.isin) + '</span>' +
+    '<button onclick="copyToClipboard(\'' + esc(latest.isin) + '\')" title="Copiar" style="background:var(--bg3);border:1px solid var(--border);color:var(--text2);font-size:11px;padding:2px 6px;border-radius:5px;cursor:pointer">📋</button>' +
+  '</p>';
 
   // ── Summary cards ──
   html += '<div class="cards">';
@@ -1636,7 +2337,7 @@ function saveGroupPrice() {
   });
   save();
   toast('✓ Precio actualizado');
-  showDetail(detailIsin);
+  refreshPositionView(detailIsin);
   closeModal('modal-value');
 }
 
@@ -1658,7 +2359,7 @@ function saveGroupTer() {
   });
   save();
   toast('✓ TER actualizado para todas las transacciones');
-  showDetail(detailIsin);
+  refreshPositionView(detailIsin);
   closeModal('modal-ter');
 }
 
@@ -1689,8 +2390,51 @@ function saveGroupIsin() {
   detailIsin = newIsin;
   save();
   toast('✓ ISIN actualizado en todas las transacciones');
-  showDetail(newIsin);
+  refreshPositionView(newIsin);
   closeModal('modal-isin');
+}
+
+function updateGroupName(isinOrId) {
+  detailIsin = isinOrId;
+  const tx = txs.find(t => (t.isin || t.id) === isinOrId);
+  const inp = document.getElementById('edit-name');
+  inp.value = tx ? tx.name : '';
+  document.getElementById('modal-name').classList.add('open');
+  setTimeout(() => inp.focus(), 80);
+}
+
+function saveGroupName() {
+  const newName = document.getElementById('edit-name').value.trim();
+  if (!newName) return toast('Introduce un nombre');
+  txs.forEach(t => {
+    if ((t.isin || t.id) === detailIsin) {
+      t.name = newName;
+      t.updatedAt = new Date().toISOString();
+    }
+  });
+  save();
+  toast('✓ Nombre actualizado en todas las transacciones');
+  refreshPositionView(detailIsin);
+  closeModal('modal-name');
+}
+
+// ── Clipboard copy (works in the webview too, with an execCommand fallback) ─
+function copyToClipboard(text, evt) {
+  if (evt) evt.stopPropagation();
+  if (!text) return;
+  const done = () => toast('📋 Copiado: ' + text);
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    try { document.execCommand('copy'); done(); } catch { toast('No se pudo copiar'); }
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else {
+    fallback();
+  }
 }
 
 function openPnlOverride(isinOrId) {
@@ -1734,7 +2478,7 @@ function savePnlOverride() {
   pnlOverrides[detailIsin] = { pnl: val, date: new Date().toISOString().slice(0, 10) };
   save();
   toast('⚖️ P&L manual guardado: ' + (val >= 0 ? '+' : '') + fmt(val));
-  showDetail(detailIsin);
+  refreshPositionView(detailIsin);
   renderPortfolio();
   closeModal('modal-pnl-override');
 }
@@ -1743,7 +2487,7 @@ function clearPnlOverride(isinOrId) {
   delete pnlOverrides[isinOrId];
   save();
   toast('↺ P&L recalculado por la app');
-  showDetail(isinOrId);
+  refreshPositionView(isinOrId);
   renderPortfolio();
 }
 
@@ -1786,7 +2530,7 @@ function saveDistributions() {
   }
   save();
   toast(val > 0 ? '✓ Distribuciones: ' + fmt(val) + ' aplicadas al P&L' : '✓ Distribuciones reseteadas');
-  showDetail(detailIsin);
+  refreshPositionView(detailIsin);
   renderPortfolio();
   closeModal('modal-distributions');
 }
@@ -1848,7 +2592,7 @@ function deleteTx(id) {
     save();
     toast('✓ Eliminada');
     const remaining = txs.filter(t => (t.isin || t.id) === detailIsin);
-    remaining.length > 0 ? showDetail(detailIsin) : goTo('portfolio');
+    remaining.length > 0 ? refreshPositionView(detailIsin) : (tableDrillKey ? closeTableDrilldown() : goTo('portfolio'));
   } else {
     // First tap — ask confirmation
     if (pendingDeleteTimer) clearTimeout(pendingDeleteTimer);
@@ -1873,7 +2617,7 @@ function toggleExcludeFromGlobal(isinOrId) {
   save();
   const isExcluded = positionSettings[isinOrId].excludeFromGlobal;
   toast(isExcluded ? '🙈 Excluida del total global' : '👁 Incluida en el total global');
-  showDetail(isinOrId);
+  refreshPositionView(isinOrId);
   renderPortfolio();
 }
 
@@ -1929,7 +2673,7 @@ function savePlanValue() {
   save();
   toast('✓ Gesamtwert actualizado: ' + fmt(val));
   closeModal('modal-planvalue');
-  showDetail(detailIsin);
+  refreshPositionView(detailIsin);
   renderPortfolio();
 }
 
@@ -1938,7 +2682,7 @@ function clearPlanValue() {
   save();
   toast('↺ Valor del plan eliminado');
   closeModal('modal-planvalue');
-  showDetail(detailIsin);
+  refreshPositionView(detailIsin);
   renderPortfolio();
 }
 
@@ -2255,27 +2999,12 @@ function openPriceUpdate() {
 
 // ── MEJORA 3: Auto-buscar ticker por ISIN vía Yahoo Finance ────────────────
 async function searchYahooTicker(isin) {
-  let lastError;
-  for (const host of YAHOO_HOSTS) {
-    const baseUrl = 'https://' + host + '/v1/finance/search?q=' + isin + '&quotesCount=3&newsCount=0&listsCount=0';
-    for (const makeProxy of YAHOO_PROXIES) {
-      try {
-        const resp = await fetch(makeProxy(baseUrl));
-        if (!resp.ok) { lastError = new Error('HTTP ' + resp.status); continue; }
-        const text = await resp.text();
-        let data;
-        try { data = JSON.parse(text); } catch {
-          const wrapper = JSON.parse(text);
-          data = JSON.parse(wrapper.contents || '{}');
-        }
-        const quotes = data?.quotes || [];
-        const best = quotes.find(q => q.quoteType && q.quoteType !== 'MUTUALFUND' && q.symbol) || quotes[0];
-        if (!best?.symbol) { lastError = new Error('No encontrado'); continue; }
-        return best.symbol;
-      } catch (e) { lastError = e; }
-    }
-  }
-  throw lastError || new Error('No encontrado');
+  const path = '/v1/finance/search?q=' + isin + '&quotesCount=3&newsCount=0&listsCount=0';
+  const data = await fetchYahoo(path);
+  const quotes = data?.quotes || [];
+  const best = quotes.find(q => q.quoteType && q.quoteType !== 'MUTUALFUND' && q.symbol) || quotes[0];
+  if (!best?.symbol) throw new Error('No encontrado');
+  return best.symbol;
 }
 
 async function autoSearchTickers() {
@@ -2307,7 +3036,7 @@ async function autoSearchTickers() {
       statusEl.textContent = '❓';
       fail++;
     }
-    await new Promise(r => setTimeout(r, 400));
+    await new Promise(r => setTimeout(r, 150));
   }
 
   summaryEl.textContent = `Auto-búsqueda: ${found} ticker${found !== 1 ? 's' : ''} encontrado${found !== 1 ? 's' : ''}` +
@@ -2320,136 +3049,218 @@ async function autoSearchTickers() {
 const fxRateCache = {}; // { 'USD': 0.924, 'GBP': 1.172, ... }
 
 // ── Multi-proxy fallback for Yahoo Finance (avoid 403 blocks) ─────────────
+// Several free CORS proxies are raced in parallel (fastest wins) instead of
+// tried one-by-one, and every request has a hard timeout so a dead proxy
+// can never stall the whole update. This is what made price refresh slow
+// and unreliable before: up to 4 sequential round-trips *per ticker*.
 const YAHOO_PROXIES = [
   u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
   u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
+  u => 'https://thingproxy.freeboard.io/fetch/' + u,
 ];
 const YAHOO_HOSTS = ['query2.finance.yahoo.com', 'query1.finance.yahoo.com'];
+const FETCH_TIMEOUT_MS = 7000;
 
-async function yahooRaw(ticker) {
+function timedFetch(url, ms) {
+  const controller = new AbortController();
+  const id = setTimeout(() => controller.abort(), ms);
+  return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(id));
+}
+
+function parseProxyJson(text) {
+  try { return JSON.parse(text); }
+  catch {
+    // allorigins /raw usually passes through, but some proxies wrap as {contents:"..."}
+    const wrapper = JSON.parse(text);
+    return JSON.parse(wrapper.contents || '{}');
+  }
+}
+
+// Fetches `path` (relative to a Yahoo host) racing every proxy in parallel;
+// first proxy that returns valid, parseable JSON wins. Falls back to the
+// second Yahoo host only if every proxy fails on the first one.
+async function fetchYahoo(path) {
   let lastError;
   for (const host of YAHOO_HOSTS) {
-    const baseUrl = 'https://' + host + '/v8/finance/chart/' + ticker + '?interval=1d&range=1d';
-    for (const makeProxy of YAHOO_PROXIES) {
-      try {
-        const resp = await fetch(makeProxy(baseUrl));
-        if (!resp.ok) { lastError = new Error('HTTP ' + resp.status); continue; }
-        const text = await resp.text();
-        let data;
-        try { data = JSON.parse(text); } catch {
-          // allorigins sometimes wraps in {contents: "..."}
-          const wrapper = JSON.parse(text);
-          data = JSON.parse(wrapper.contents || '{}');
-        }
-        const meta = data?.chart?.result?.[0]?.meta;
-        if (!meta?.regularMarketPrice) { lastError = new Error('Sin precio'); continue; }
-        return { price: meta.regularMarketPrice, currency: (meta.currency || 'USD').toUpperCase() };
-      } catch (e) { lastError = e; }
+    const url = 'https://' + host + path;
+    const attempts = YAHOO_PROXIES.map(async makeProxy => {
+      const resp = await timedFetch(makeProxy(url), FETCH_TIMEOUT_MS);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const text = await resp.text();
+      return parseProxyJson(text);
+    });
+    try {
+      return await Promise.any(attempts);
+    } catch (aggErr) {
+      lastError = aggErr;
     }
   }
-  throw lastError || new Error('No se pudo obtener precio');
+  throw new Error((lastError && lastError.message) || 'Sin conexión con Yahoo Finance');
 }
 
-async function getEurRate(currency) {
-  // Devuelve cuántos EUR vale 1 unidad de `currency`
-  if (currency === 'EUR') return 1;
-  if (fxRateCache[currency] !== undefined) return fxRateCache[currency];
-
-  // GBX = peniques de libra (London ETFs) → GBP/100
-  if (currency === 'GBX' || currency === 'GBP' && false) {
-    const gbpRate = await getEurRate('GBP');
-    fxRateCache['GBX'] = gbpRate / 100;
-    return fxRateCache['GBX'];
-  }
-
-  // Pedir tipo de cambio a Yahoo: ej. "USDEUR=X" devuelve cuántos EUR por 1 USD
-  const { price } = await yahooRaw(currency + 'EUR=X');
-  fxRateCache[currency] = price;
-  return price;
+// ── Batch quote fetch: ALL tickers (and FX pairs) resolved in ONE request ──
+// instead of one request per position. This is the main speed/reliability
+// win — 10 positions used to mean up to ~40 proxy round-trips; now it's 1-2.
+async function fetchYahooQuoteBatch(symbols) {
+  const uniq = [...new Set(symbols.filter(Boolean))];
+  if (!uniq.length) return {};
+  const path = '/v7/finance/quote?symbols=' + encodeURIComponent(uniq.join(','));
+  const data = await fetchYahoo(path);
+  const results = data?.quoteResponse?.result || [];
+  const map = {};
+  results.forEach(r => {
+    if (r.symbol && (r.regularMarketPrice || r.regularMarketPrice === 0)) {
+      map[r.symbol] = {
+        price: r.regularMarketPrice,
+        currency: (r.currency || 'USD').toUpperCase()
+      };
+    }
+  });
+  return map;
 }
 
-async function fetchYahooPrice(ticker) {
-  // Devuelve precio en EUR (con conversión si hace falta) + info para mostrar
-  const { price, currency } = await yahooRaw(ticker);
-
-  // Caso especial: GBX (peniques) → dividir por 100 antes de convertir a EUR
-  let rawPrice = price;
-  let effectiveCurrency = currency;
+function gbxAdjust(ticker, price, currency) {
+  // LSE-listed instruments often quote in GBX (pence) rather than GBP.
   if (currency === 'GBX' || (currency === 'GBP' && ticker.endsWith('.L') && price > 500)) {
-    // LSE cotiza en GBX (pence) si currency=GBX o si es London y precio > 500
-    rawPrice = price / 100;
-    effectiveCurrency = 'GBP';
+    return { rawPrice: price / 100, effectiveCurrency: 'GBP' };
   }
-
-  const rate = await getEurRate(effectiveCurrency);
-  const priceEur = parseFloat((rawPrice * rate).toFixed(4));
-  return { priceEur, currency, converted: currency !== 'EUR', rate };
+  return { rawPrice: price, effectiveCurrency: currency };
 }
 
-async function fetchCoinGeckoPrice(cgId) {
-  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(cgId)}&vs_currencies=eur`;
-  const resp = await fetch(url);
+async function fetchCoinGeckoBatch(cgIds) {
+  const uniq = [...new Set(cgIds.filter(Boolean))];
+  if (!uniq.length) return {};
+  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(uniq.join(','))}&vs_currencies=eur`;
+  const resp = await timedFetch(url, FETCH_TIMEOUT_MS);
   if (!resp.ok) throw new Error('HTTP ' + resp.status);
   const data = await resp.json();
-  const price = data?.[cgId]?.eur;
-  if (!price && price !== 0) throw new Error('ID no encontrado');
-  return { priceEur: parseFloat(price.toFixed(6)), currency: 'EUR', converted: false };
+  const map = {};
+  uniq.forEach(id => {
+    const p = data?.[id]?.eur;
+    if (p || p === 0) map[id] = p;
+  });
+  return map;
 }
 
 async function fetchAllPrices() {
-  const rows = document.querySelectorAll('#price-rows .price-row:not([data-manual="1"])');
+  const rows = Array.from(document.querySelectorAll('#price-rows .price-row:not([data-manual="1"])'));
   const btn = document.getElementById('btn-fetch-prices');
+  const summaryEl = document.getElementById('price-summary');
   btn.disabled = true;
   btn.textContent = 'Actualizando…';
+  summaryEl.textContent = 'Consultando precios…';
 
-  // Limpiar caché FX en cada sesión de actualización
   Object.keys(fxRateCache).forEach(k => delete fxRateCache[k]);
 
-  let ok = 0, fail = 0, skip = 0;
+  // Split rows into market tickers (Yahoo) and crypto (CoinGecko)
+  const items = rows.map(row => {
+    const inp = row.querySelector('.price-ticker-inp');
+    const raw = inp ? inp.value.trim() : '';
+    return { row, key: row.dataset.key, type: row.dataset.type, inp, raw };
+  });
+
+  const skip = items.filter(it => !it.raw);
+  skip.forEach(it => { it.row.querySelector('.price-status').textContent = '—'; });
+
+  const cryptoItems = items.filter(it => it.raw && it.type === 'Crypto');
+  const marketItems = items.filter(it => it.raw && it.type !== 'Crypto');
+  marketItems.forEach(it => { it.row.querySelector('.price-status').textContent = '⏳'; });
+  cryptoItems.forEach(it => { it.row.querySelector('.price-status').textContent = '⏳'; });
+
+  let ok = 0, fail = 0;
   const updates = [];
 
-  for (const row of Array.from(rows)) {
-    const key = row.dataset.key;
-    const type = row.dataset.type;
-    const inp = row.querySelector('.price-ticker-inp');
-    const statusEl = row.querySelector('.price-status');
-    const priceEl = row.querySelector('[id^="ppr-"]');
-    const rawTicker = inp ? inp.value.trim() : '';
+  try {
+    // 1) Fetch every ticker's native-currency price in a single batch call
+    const tickers = marketItems.map(it => it.raw);
+    const quoteMap = await fetchYahooQuoteBatch(tickers).catch(e => { throw e; });
 
-    if (!rawTicker) { statusEl.textContent = '—'; skip++; continue; }
+    // 2) Work out which FX pairs are actually needed, then fetch them all at once
+    const neededCurrencies = new Set();
+    marketItems.forEach(it => {
+      const q = quoteMap[it.raw];
+      if (!q) return;
+      const { effectiveCurrency } = gbxAdjust(it.raw, q.price, q.currency);
+      if (effectiveCurrency !== 'EUR') neededCurrencies.add(effectiveCurrency);
+    });
+    const fxPairs = [...neededCurrencies].map(c => c + 'EUR=X');
+    const fxMap = fxPairs.length ? await fetchYahooQuoteBatch(fxPairs).catch(() => ({})) : {};
+    [...neededCurrencies].forEach(c => {
+      const q = fxMap[c + 'EUR=X'];
+      if (q) fxRateCache[c] = q.price;
+    });
 
-    statusEl.textContent = '⏳';
-    if (priceEl) priceEl.textContent = '';
-
-    try {
-      let result;
-      if (type === 'Crypto') {
-        const cgId = resolveCryptoId(rawTicker);
-        result = await fetchCoinGeckoPrice(cgId);
-        if (inp) inp.value = cgId;
-      } else {
-        result = await fetchYahooPrice(rawTicker);
+    // 3) Apply results per row
+    marketItems.forEach(it => {
+      const statusEl = it.row.querySelector('.price-status');
+      const priceEl = it.row.querySelector('[id^="ppr-"]');
+      const q = quoteMap[it.raw];
+      if (!q) {
+        statusEl.textContent = '❌';
+        if (priceEl) priceEl.textContent = 'Sin precio';
+        fail++;
+        return;
       }
-
-      const { priceEur, currency, converted, rate } = result;
+      const { rawPrice, effectiveCurrency } = gbxAdjust(it.raw, q.price, q.currency);
+      const rate = effectiveCurrency === 'EUR' ? 1 : fxRateCache[effectiveCurrency];
+      if (!rate) {
+        statusEl.textContent = '❌';
+        if (priceEl) priceEl.textContent = 'Sin cambio ' + effectiveCurrency;
+        fail++;
+        return;
+      }
+      const priceEur = parseFloat((rawPrice * rate).toFixed(4));
+      const converted = q.currency !== 'EUR';
       statusEl.textContent = '✅';
-
-      // Mostrar precio + badge de moneda si hubo conversión
       const fmtPrice = '€' + priceEur.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
       const fxBadge = converted
-        ? ` <span style="font-size:9px;background:#1e3a2f;color:#34d399;border-radius:3px;padding:1px 4px">${currency}→EUR ×${rate.toFixed(4)}</span>`
+        ? ` <span style="font-size:9px;background:#1e3a2f;color:#34d399;border-radius:3px;padding:1px 4px">${q.currency}→EUR ×${rate.toFixed(4)}</span>`
         : '';
       if (priceEl) priceEl.innerHTML = fmtPrice + fxBadge;
-
-      updates.push({ key, price: priceEur, ticker: inp ? inp.value.trim() : rawTicker });
+      updates.push({ key: it.key, price: priceEur, ticker: it.raw });
       ok++;
-    } catch (e) {
-      statusEl.textContent = '❌';
+    });
+  } catch (e) {
+    marketItems.forEach(it => {
+      it.row.querySelector('.price-status').textContent = '❌';
+      const priceEl = it.row.querySelector('[id^="ppr-"]');
       if (priceEl) priceEl.textContent = e.message || 'Error';
-      fail++;
-    }
+    });
+    fail += marketItems.length;
+  }
 
-    await new Promise(r => setTimeout(r, 300));
+  // Crypto batch (independent of Yahoo — CoinGecko has its own reliable CORS support)
+  if (cryptoItems.length) {
+    try {
+      const cgIds = cryptoItems.map(it => resolveCryptoId(it.raw));
+      const priceMap = await fetchCoinGeckoBatch(cgIds);
+      cryptoItems.forEach((it, i) => {
+        const cgId = cgIds[i];
+        const statusEl = it.row.querySelector('.price-status');
+        const priceEl = it.row.querySelector('[id^="ppr-"]');
+        const price = priceMap[cgId];
+        if (price === undefined) {
+          statusEl.textContent = '❌';
+          if (priceEl) priceEl.textContent = 'ID no encontrado';
+          fail++;
+          return;
+        }
+        if (it.inp) it.inp.value = cgId;
+        const priceEur = parseFloat(price.toFixed(6));
+        statusEl.textContent = '✅';
+        if (priceEl) priceEl.textContent = '€' + priceEur.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+        updates.push({ key: it.key, price: priceEur, ticker: cgId });
+        ok++;
+      });
+    } catch (e) {
+      cryptoItems.forEach(it => {
+        it.row.querySelector('.price-status').textContent = '❌';
+        const priceEl = it.row.querySelector('[id^="ppr-"]');
+        if (priceEl) priceEl.textContent = e.message || 'Error';
+      });
+      fail += cryptoItems.length;
+    }
   }
 
   if (updates.length > 0) {
@@ -2464,12 +3275,13 @@ async function fetchAllPrices() {
     });
     save();
     renderPortfolio();
+    if (document.getElementById('page-table')?.classList.contains('active')) renderTable();
   }
 
   const summary = `${ok} actualizado${ok !== 1 ? 's' : ''} en EUR` +
     (fail > 0 ? ` · ${fail} con error` : '') +
-    (skip > 0 ? ` · ${skip} sin ticker` : '');
-  document.getElementById('price-summary').textContent = summary;
+    (skip.length > 0 ? ` · ${skip.length} sin ticker` : '');
+  summaryEl.textContent = summary;
   btn.disabled = false;
   btn.textContent = 'Actualizar todos';
 }
