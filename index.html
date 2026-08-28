@@ -424,6 +424,18 @@ details.plan-history > summary { cursor:pointer; font-size:12px; font-weight:700
 details.plan-history > summary::before { content:'▸ '; color:var(--text3); }
 details.plan-history[open] > summary::before { content:'▾ '; }
 .modal .form-hint { font-size:11px; color:var(--text3); margin-top:4px; min-height:14px; }
+.info-btn {
+  background:var(--bg3); border:1px solid var(--border2); color:var(--text3);
+  width:17px; height:17px; border-radius:50%; font-size:10px; font-weight:800;
+  cursor:pointer; line-height:1; padding:0; margin-left:6px; vertical-align:1px; flex-shrink:0;
+}
+.info-btn:hover { color:var(--accent2); border-color:var(--accent2); }
+.info-box {
+  background:var(--bg3); border:1px solid var(--border2); border-radius:8px;
+  padding:10px 12px; font-size:11.5px; color:var(--text2); line-height:1.65; margin:6px 0 10px;
+}
+.info-box b { color:var(--text); }
+.info-box .up { color:#34d399; } .info-box .down { color:#f87171; }
 </style>
 </head>
 <body>
@@ -505,7 +517,17 @@ details.plan-history[open] > summary::before { content:'▾ '; }
       </div>
       <div class="form-group">
         <label class="form-label">Importe previsto (€)</label>
-        <input class="form-input" id="pf-amount" type="number" step="0.01" min="0" placeholder="1000.00">
+        <input class="form-input" id="pf-amount" type="number" step="0.01" min="0" placeholder="1000.00" oninput="planFormRecalc('amount')">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Unidades <span style="color:var(--text3)">(opcional)</span></label>
+        <input class="form-input" id="pf-units" type="number" step="0.000001" min="0" placeholder="—" oninput="planFormRecalc('units')">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Precio / unidad (€) <span style="color:var(--text3)">(opcional)</span></label>
+        <input class="form-input" id="pf-price" type="number" step="0.0001" min="0" placeholder="—" oninput="planFormRecalc('price')">
       </div>
     </div>
     <div class="form-row">
@@ -514,9 +536,22 @@ details.plan-history[open] > summary::before { content:'▾ '; }
         <input class="form-input" id="pf-date" type="date">
       </div>
       <div class="form-group">
-        <label class="form-label">Broker</label>
-        <select class="form-input" id="pf-broker"></select>
+        <label class="form-label">Periodicidad</label>
+        <select class="form-input" id="pf-recurrence">
+          <option value="">Una sola vez</option>
+          <option value="w1">Semanal</option>
+          <option value="w2">Cada 2 semanas</option>
+          <option value="m1">Mensual</option>
+          <option value="m2">Cada 2 meses</option>
+          <option value="m3">Trimestral</option>
+          <option value="m6">Semestral</option>
+          <option value="m12">Anual</option>
+        </select>
       </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Broker</label>
+      <select class="form-input" id="pf-broker"></select>
     </div>
     <div class="form-group">
       <label class="form-label">Notas <span style="color:var(--text3)">(opcional)</span></label>
@@ -538,17 +573,17 @@ details.plan-history[open] > summary::before { content:'▾ '; }
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">Importe final (€)</label>
-        <input class="form-input" id="pd-amount" type="number" step="0.01" min="0" oninput="markDoneRecalc()">
+        <input class="form-input" id="pd-amount" type="number" step="0.01" min="0" oninput="markDoneRecalc('amount')">
       </div>
       <div class="form-group">
         <label class="form-label">Unidades <span style="color:var(--text3)">(opcional)</span></label>
-        <input class="form-input" id="pd-units" type="number" step="0.000001" min="0" oninput="markDoneRecalc()">
+        <input class="form-input" id="pd-units" type="number" step="0.000001" min="0" oninput="markDoneRecalc('units')">
       </div>
     </div>
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">Precio / unidad (€)</label>
-        <input class="form-input" id="pd-price" type="number" step="0.0001" min="0" readonly style="opacity:0.75">
+        <input class="form-input" id="pd-price" type="number" step="0.0001" min="0" oninput="markDoneRecalc('price')">
       </div>
       <div class="form-group">
         <label class="form-label">Fecha de ejecución</label>
@@ -2300,7 +2335,16 @@ function renderAnalysis() {
   const snapDays = risk.obs || 0;
 
   let html = '';
-  html += '<div class="an-section"><div class="kpi-grid">';
+  html += '<div class="an-section"><div class="an-section-title">Indicadores clave' + infoBtn('i-kpis') + '</div>';
+  html += infoBox('i-kpis',
+    '<b>Patrimonio total</b>: lo que vale hoy todo lo que tienes invertido. Los chips <b>1d/7d/30d</b> muestran cuánto ha variado ese valor en el último día, semana y mes — salen de los snapshots diarios que la app guarda cada vez que la abres (por eso al principio verás "—": aún no hay historial).<br>' +
+    '<b>P&amp;L total</b>: ganancia o pérdida = valor actual − lo que te costó. Si es <span class="up">verde</span> vas ganando; <span class="down">rojo</span>, perdiendo.<br>' +
+    '<b>Rentabilidad anualizada (XIRR)</b>: tu rentabilidad media "por año", teniendo en cuenta <i>cuándo</i> metiste cada euro. Es la cifra correcta para comparar con "un depósito al X%" — un +20% total en 5 años es mucho menos impresionante que en 1 año, y el XIRR lo refleja.<br>' +
+    '<b>TER medio ponderado</b>: la comisión anual media de tus fondos/ETFs. Parece pequeña pero se cobra todos los años sobre todo tu dinero: bajarla del 1% al 0,2% puede suponer miles de euros a largo plazo.<br>' +
+    '<b>Distribuciones</b>: dividendos y cupones que ya has cobrado.<br>' +
+    '<b>Invertido neto</b>: el dinero que realmente has puesto de tu bolsillo (descontando ventas y distribuciones).<br>' +
+    '<b>Cash / Invertido</b>: % de tu patrimonio en liquidez. Tener algo de cash da margen para comprar en caídas; tener demasiado significa dinero parado perdiendo contra la inflación. Para usarlo, crea una posición de tipo "Cash / Liquidez" con tu efectivo.');
+  html += '<div class="kpi-grid">';
   html += '<div class="kpi-card" style="--kpi-accent:#3b82f6"><div class="kpi-label">Patrimonio total</div><div class="kpi-value">' + fmt(patrimonio) + '</div><div class="kpi-sub">' + chip('1d', ch1) + chip('7d', ch7) + chip('30d', ch30) + '</div><div class="kpi-sub">' + activeCount + ' activa' + (activeCount !== 1 ? 's' : '') + (closedCount ? ' · ' + closedCount + ' cerrada' + (closedCount !== 1 ? 's' : '') : '') + '</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:' + (pnlTotal >= 0 ? '#10b981' : '#ef4444') + '"><div class="kpi-label">P&amp;L total</div><div class="kpi-value ' + (pnlTotal >= 0 ? 'up' : 'down') + '">' + (pnlTotal >= 0 ? '+' : '') + fmt(pnlTotal) + '</div><div class="kpi-sub ' + (pnlTotal >= 0 ? 'up' : 'down') + '">' + (pnlPctTotal >= 0 ? '+' : '') + pnlPctTotal.toFixed(2) + '%</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:#8b5cf6"><div class="kpi-label">Rentabilidad anualizada</div><div class="kpi-value sm ' + (xirr !== null ? (xirr >= 0 ? 'up' : 'down') : '') + '">' + (xirr !== null ? (xirr >= 0 ? '+' : '') + (xirr * 100).toFixed(2) + '%' : '—') + '</div><div class="kpi-sub">XIRR · money-weighted</div></div>';
@@ -2311,7 +2355,12 @@ function renderAnalysis() {
   html += '</div></div>';
 
   // ── Risk (accrues from daily snapshots) ──
-  html += '<div class="an-section"><div class="an-section-title">Riesgo <span class="an-hint">calculado sobre tus snapshots diarios de valor, ajustado por aportaciones</span></div>';
+  html += '<div class="an-section"><div class="an-section-title">Riesgo' + infoBtn('i-risk') + ' <span class="an-hint">calculado sobre tus snapshots diarios de valor, ajustado por aportaciones</span></div>';
+  html += infoBox('i-risk',
+    '<b>¿De dónde salen estos números?</b> La app no tiene precios históricos, así que guarda una "foto" (snapshot) del valor total de tu cartera cada día que la abres. Con esas fotos calcula todo lo de abajo — por eso los indicadores se activan solos tras ~10 días de uso, y son más fiables cuantos más días acumules. Las aportaciones se descuentan para que un ingreso de dinero no cuente como rentabilidad.<br>' +
+    '<b>Volatilidad anualizada</b>: cuánto "se mueve" tu cartera. Orientativo: un fondo monetario ronda el 1%, un índice mundial de acciones el 12-18%, el Bitcoin más del 50%. Más volatilidad = más sube y baja = necesitas más estómago y más horizonte temporal.<br>' +
+    '<b>Máx. drawdown</b>: la mayor caída desde un máximo que ha registrado tu cartera. Responde a "¿cuál ha sido el peor momento?". Un -20% significa que en algún punto llegaste a perder un 20% respecto a tu mejor día. Es la métrica más honesta sobre lo que duele de verdad.<br>' +
+    '<b>Ratio de Sharpe</b>: rentabilidad extra por unidad de riesgo asumido (usa un 2% como referencia de "activo sin riesgo"). Regla rápida: &lt;0 malo (habrías ganado más sin riesgo), 0-1 aceptable, &gt;1 bueno, &gt;2 excelente. Sirve para responder "¿me están compensando el riesgo que corro?". Necesita ≥30 días de datos para no ser ruido.');
   html += '<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">';
   if (risk.volAnnual !== undefined && snapDays >= 10) {
     html += '<div class="kpi-card" style="--kpi-accent:#f59e0b"><div class="kpi-label">Volatilidad anualizada</div><div class="kpi-value sm">' + risk.volAnnual.toFixed(1) + '%</div><div class="kpi-sub">' + snapDays + ' días de datos</div></div>';
@@ -2324,14 +2373,22 @@ function renderAnalysis() {
 
   // ── Benchmark ──
   const benchTicker = localStorage.getItem(BENCH_KEY) || '^GSPC';
-  html += '<div class="an-section"><div class="an-section-title">Benchmark <span class="an-hint">tu cartera vs. un índice, mismo periodo</span></div><div class="chart-card">';
+  html += '<div class="an-section"><div class="an-section-title">Benchmark' + infoBtn('i-bench') + ' <span class="an-hint">tu cartera vs. un índice, mismo periodo</span></div><div class="chart-card">';
+  html += infoBox('i-bench',
+    '<b>¿Qué es esto?</b> Un benchmark es una "vara de medir": comparas tu cartera contra un índice del mercado para saber si tus decisiones aportan algo o si te habría ido igual (o mejor) comprando simplemente el índice. Es la pregunta más importante de un inversor activo.<br>' +
+    '<b>La caja de texto</b> es el ticker del índice o ETF contra el que quieres compararte, en formato Yahoo Finance. Escribe uno y pulsa <b>Comparar</b>. Ejemplos: <b>^GSPC</b> = S&amp;P 500 (bolsa USA), <b>^STOXX50E</b> = Euro Stoxx 50 (Europa), <b>VWCE.DE</b> = ETF mundial, <b>^IXIC</b> = Nasdaq. Tu elección se guarda para la próxima vez.<br>' +
+    '<b>¿Cómo calcula?</b> Compara la rentabilidad del índice con la de tu cartera <i>en el mismo periodo</i>: desde tu primer snapshot diario hasta hoy. La rentabilidad de tu cartera va ajustada por aportaciones (método TWR aproximado): si ingresas 1.000€, ese dinero nuevo no cuenta como "ganancia". Sin ese ajuste la comparación sería trampa.<br>' +
+    '<b>Cómo leerlo</b>: si la "Diferencia" es <span class="up">positiva</span>, bates al índice; si es <span class="down">negativa</span>, el índice te gana — algo normal y muy común incluso entre profesionales. Ojo: con pocos días de snapshots el periodo es corto y el resultado es poco representativo; gana valor con semanas/meses de datos.<br>' +
+    '<b>¿Por qué es manual (botón) y no automático?</b> La consulta usa proxies gratuitos que a veces fallan o limitan peticiones; así solo se lanza cuando tú quieres.');
   html += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">';
   html += '<input class="form-input mono" id="bench-ticker" value="' + escAttr(benchTicker) + '" style="max-width:130px;padding:7px 10px;font-size:12px" placeholder="^GSPC">';
   html += '<button class="btn btn-primary" id="bench-btn" style="width:auto;padding:8px 16px;font-size:12px" onclick="runBenchmarkCompare()">Comparar</button>';
   html += '<span style="font-size:10px;color:var(--text3)">^GSPC = S&amp;P 500 · ^STOXX50E, URTH, VWCE.DE…</span>';
   html += '</div><div id="bench-result" style="min-height:18px;margin-top:4px"></div></div></div>';
 
-  html += '<div class="an-section"><div class="an-section-title">Índice de salud del portfolio <span class="an-hint">heurística propia, no es asesoramiento</span></div>';
+  html += '<div class="an-section"><div class="an-section-title">Índice de salud del portfolio' + infoBtn('i-health') + ' <span class="an-hint">heurística propia, no es asesoramiento</span></div>';
+  html += infoBox('i-health',
+    'Una nota de 0 a 100 que resume tres cosas: <b>Diversificación</b> (hasta 40 pts — ¿dependes demasiado de pocas posiciones?), <b>Eficiencia de coste</b> (hasta 30 pts — ¿pagas comisiones bajas?) y <b>Rentabilidad</b> (hasta 30 pts — ¿vas en positivo?). Es una regla casera para detectar de un vistazo dónde flojea tu cartera, no una verdad absoluta: una cartera concentrada a propósito puntuará "mal" aquí aunque sea tu estrategia deliberada.');
   html += '<div class="chart-card"><div class="health-wrap">';
   html += buildHealthGauge(healthScore, healthColor);
   html += '<div class="health-breakdown">';
@@ -2341,7 +2398,10 @@ function renderAnalysis() {
   html += '<div class="health-row"><span class="health-row-label">Rentabilidad</span><div class="health-row-track"><div class="health-row-fill" style="width:' + (perfScore / 30 * 100).toFixed(0) + '%;background:#34d399"></div></div><span class="health-row-val">' + perfScore.toFixed(0) + '/30</span></div>';
   html += '</div></div></div></div>';
 
-  html += '<div class="an-section"><div class="an-section-title">Concentración de cartera</div><div class="chart-card">';
+  html += '<div class="an-section"><div class="an-section-title">Concentración de cartera' + infoBtn('i-conc') + '</div>';
+  html += infoBox('i-conc',
+    'Mide cuánto dependes de pocas posiciones. Usa el <b>índice HHI</b> (suma de los pesos al cuadrado): por debajo de 1.500 = bien repartida; 1.500-2.500 = concentración moderada; por encima de 2.500 = pocas posiciones dominan. <b>¿Por qué importa?</b> Si una sola posición pesa el 40% de tu cartera y cae un 50%, tu patrimonio cae un 20% de golpe — la diversificación es la única "comida gratis" en inversión. Las barras muestran tus mayores posiciones; vigila que ninguna crezca más de lo que estás dispuesto a perder.');
+  html += '<div class="chart-card">';
   html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">';
   html += '<span style="font-size:12px;color:' + concColor + ';font-weight:700">' + concLabel + '</span>';
   html += '<span style="font-size:11px;color:var(--text3)">HHI: ' + hhi.toFixed(0) + ' · Mayor posición: ' + topWeight.toFixed(1) + '%</span>';
@@ -2351,7 +2411,10 @@ function renderAnalysis() {
   ).join('');
   html += '</div></div></div>';
 
-  html += '<div class="an-section"><div class="an-section-title">Distribución de activos</div><div class="chart-card">';
+  html += '<div class="an-section"><div class="an-section-title">Distribución de activos' + infoBtn('i-alloc') + '</div>';
+  html += infoBox('i-alloc',
+    'El donut muestra en qué está repartido tu dinero, visto desde cuatro ángulos: <b>Tipo</b> (ETF, acciones, crypto, cash…), <b>Sector</b> (tecnología, salud…), <b>Emisor</b> (la gestora del producto) y <b>Broker</b> (dónde lo tienes custodiado). La distribución por tipo/sector determina tu riesgo real: puedes tener 10 posiciones distintas y aun así estar 90% en tecnología. La vista por broker sirve para no depender demasiado de una sola entidad.');
+  html += '<div class="chart-card">';
   html += '<div class="dim-toggle">';
   html += '<button class="dim-btn ' + (anDimension === 'type' ? 'on' : '') + '" onclick="anDimension=\'type\';renderAnalysis()">Tipo</button>';
   html += '<button class="dim-btn ' + (anDimension === 'sector' ? 'on' : '') + '" onclick="anDimension=\'sector\';renderAnalysis()">Sector</button>';
@@ -2363,7 +2426,10 @@ function renderAnalysis() {
   html += allocation.map(a => '<div class="legend-item"><span class="legend-dot" style="background:' + a.color + '"></span><span class="legend-label">' + esc(a.label) + '</span><span class="legend-val">' + (patrimonio > 0 ? (a.value / patrimonio * 100).toFixed(1) : '0') + '%</span></div>').join('');
   html += '</div></div></div></div>';
 
-  html += '<div class="an-section"><div class="an-section-title">Evolución del capital invertido <span class="an-hint">aportaciones netas acumuladas</span></div><div class="chart-card">';
+  html += '<div class="an-section"><div class="an-section-title">Evolución del capital invertido' + infoBtn('i-evo') + ' <span class="an-hint">aportaciones netas acumuladas</span></div>';
+  html += infoBox('i-evo',
+    'Cuánto dinero llevas metido de tu bolsillo mes a mes (compras menos ventas, acumulado). <b>Ojo</b>: no es el valor de mercado de tu cartera, sino tu esfuerzo de ahorro. Una línea que sube de forma constante significa disciplina de aportación — que a largo plazo suele importar más que acertar el momento de entrada.');
+  html += '<div class="chart-card">';
   if (series.length >= 2) {
     html += buildAreaChartSVG(series);
     html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:6px"><span>' + series[0].m + '</span><span>' + series[series.length - 1].m + '</span></div>';
@@ -2387,7 +2453,9 @@ function renderAnalysis() {
     html += '</div>';
   }
 
-  html += '<div class="an-section"><div class="an-section-title">Aportaciones</div>';
+  html += '<div class="an-section"><div class="an-section-title">Aportaciones' + infoBtn('i-aport') + '</div>';
+  html += infoBox('i-aport',
+    '<b>Ritmo mensual</b>: lo que aportas cada mes de forma recurrente (tus planes mensuales activos). <b>Aportado este año</b>: todo lo invertido desde el 1 de enero. <b>Proyección anual</b>: ritmo mensual × 12. Si tienes inversiones planificadas, abajo verás lo <b>comprometido a 30/90 días</b> (dinero que ya has decidido invertir pero aún no has ejecutado — útil para saber cuánta liquidez necesitas tener a mano) y las <b>vencidas</b> (planificadas cuya fecha pasó sin ejecutarse).');
   html += '<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">';
   html += '<div class="kpi-card" style="--kpi-accent:#3b82f6"><div class="kpi-label">Ritmo mensual</div><div class="kpi-value sm">' + fmt(monthlyRunRate) + '</div><div class="kpi-sub">recurrente</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:#8b5cf6"><div class="kpi-label">Aportado este año</div><div class="kpi-value sm">' + fmt(ytdContributed) + '</div><div class="kpi-sub">YTD ' + new Date().getFullYear() + '</div></div>';
@@ -2545,6 +2613,63 @@ const PLAN_ACTIONS = {
   contribution: { label: 'Aportación',  badge: 'action-buy' },
   rebalance:    { label: 'Rebalanceo',  badge: 'action-other' }
 };
+const PLAN_RECURRENCES = {
+  w1: { label: 'Semanal' }, w2: { label: 'Cada 2 semanas' },
+  m1: { label: 'Mensual' }, m2: { label: 'Cada 2 meses' },
+  m3: { label: 'Trimestral' }, m6: { label: 'Semestral' }, m12: { label: 'Anual' }
+};
+
+// Advance a plan date by one recurrence period (month lengths clamped: 31 ene + 1 mes → 28/29 feb)
+function nextPlanDate(dateStr, rec) {
+  const d = new Date(dateStr + 'T00:00:00');
+  if (isNaN(d)) return null;
+  if (rec === 'w1' || rec === 'w2') {
+    d.setDate(d.getDate() + (rec === 'w1' ? 7 : 14));
+  } else {
+    const months = { m1: 1, m2: 2, m3: 3, m6: 6, m12: 12 }[rec];
+    if (!months) return null;
+    const day = d.getDate();
+    d.setDate(1); d.setMonth(d.getMonth() + months);
+    const maxDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, maxDay));
+  }
+  const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), dd = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + dd;
+}
+
+// Keep amount / units / price consistent: whichever field was just edited wins,
+// and the third value is derived from the other two when possible.
+function linkedRecalc(prefix, src) {
+  const A = document.getElementById(prefix + '-amount');
+  const U = document.getElementById(prefix + '-units');
+  const P = document.getElementById(prefix + '-price');
+  const a = parseFloat(A.value), u = parseFloat(U.value), p = parseFloat(P.value);
+  if (src === 'price') {
+    if (u > 0 && p > 0) A.value = (u * p).toFixed(2);
+    else if (a > 0 && p > 0) U.value = (a / p).toFixed(6);
+  } else if (src === 'units') {
+    if (a > 0 && u > 0) P.value = (a / u).toFixed(4);
+    else if (p > 0 && u > 0) A.value = (u * p).toFixed(2);
+  } else { // amount
+    if (a > 0 && u > 0) P.value = (a / u).toFixed(4);
+    else if (a > 0 && p > 0) U.value = (a / p).toFixed(6);
+  }
+}
+function planFormRecalc(src) { linkedRecalc('pf', src); }
+function markDoneRecalc(src) { linkedRecalc('pd', src || 'amount'); }
+
+// ⓘ help boxes (analysis & planned pages)
+function infoToggle(id) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+function infoBtn(id) {
+  return '<button class="info-btn" onclick="infoToggle(\'' + id + '\');event.stopPropagation()" aria-label="Ayuda">?</button>';
+}
+function infoBox(id, html) {
+  return '<div class="info-box" id="' + id + '" style="display:none">' + html + '</div>';
+}
+
 let editingPlanId = null;
 let markDoneCtx = null; // { mode:'plan'|'pendingTx', id }
 
@@ -2584,6 +2709,12 @@ function renderPlanned() {
     sum.count ? sum.count + ' pendiente' + (sum.count !== 1 ? 's' : '') + ' · ' + fmt(sum.total) + ' comprometidos' : 'Inversiones previstas, aún no ejecutadas';
 
   let html = '';
+  html += '<div style="display:flex;align-items:center;gap:4px;margin-bottom:8px"><span style="font-size:11px;color:var(--text3)">¿Cómo funciona esta pestaña?</span>' + infoBtn('i-plan') + '</div>';
+  html += infoBox('i-plan',
+    'Aquí anotas inversiones que <b>piensas hacer</b> pero aún no has ejecutado. Cada tarjeta tiene borde discontinuo y etiqueta <b>PENDIENTE</b>; si su fecha objetivo pasa sin ejecutarla, se marca <b>VENCIDA</b> (ámbar los primeros 7 días, rojo después) y aparece un punto rojo en el icono de navegación.<br>' +
+    '<b>✓ Hecha</b>: confirmas importe, unidades, precio y fecha reales → se crea la transacción en tu cartera y la planificada pasa al historial (donde se compara fecha prevista vs. real).<br>' +
+    '<b>Periodicidad</b>: si al crearla eliges semanal/mensual/trimestral…, al marcarla como hecha se genera automáticamente la siguiente con la fecha ya avanzada. Ideal para aportaciones periódicas que quieres confirmar a mano.<br>' +
+    '<b>Aportaciones mensuales pendientes</b> (si aparecen abajo): son las que genera tu programación automática antigua desde la ficha de cada posición — se confirman aquí con el mismo flujo.');
   // Summary strip
   html += '<div class="plan-summary">' +
     '<div class="plan-sum-card"><div class="plan-sum-label">Pendientes</div><div class="plan-sum-val">' + sum.count + '</div><div class="plan-sum-sub">' + fmt(sum.total) + ' total</div></div>' +
@@ -2606,13 +2737,17 @@ function renderPlanned() {
       const statusBadge = od > 0
         ? '<span class="plan-badge overdue">VENCIDA · ' + od + 'd</span>'
         : '<span class="plan-badge pending">PENDIENTE</span>';
+      const recBadge = p.recurrence && PLAN_RECURRENCES[p.recurrence]
+        ? '<span class="plan-badge action-other">↻ ' + PLAN_RECURRENCES[p.recurrence].label.toUpperCase() + '</span>'
+        : '';
       html += '<div class="plan-card ' + cls + '">' +
         '<div style="min-width:0">' +
-          '<div class="plan-name">' + esc(p.name) + ' <span class="plan-badge ' + act.badge + '">' + act.label.toUpperCase() + '</span>' + statusBadge + '</div>' +
+          '<div class="plan-name">' + esc(p.name) + ' <span class="plan-badge ' + act.badge + '">' + act.label.toUpperCase() + '</span>' + recBadge + statusBadge + '</div>' +
           '<div class="plan-meta">' +
             '<span>📅 ' + (p.targetDate || 'sin fecha') + '</span>' +
             (p.isin ? '<span class="mono">' + esc(p.isin) + '</span>' : '') +
             '<span>' + getBroker(p.broker).label + '</span>' +
+            (p.units ? '<span>' + p.units + ' uds' + (p.price ? ' @ ' + fmtN(p.price) + '€' : '') + '</span>' : (p.price ? '<span>@ ' + fmtN(p.price) + '€</span>' : '')) +
           '</div>' +
           (p.notes ? '<div class="plan-notes">' + esc(p.notes) + '</div>' : '') +
         '</div>' +
@@ -2687,6 +2822,9 @@ function openPlanForm(id) {
   document.getElementById('pf-type').value = p?.type || 'ETF';
   document.getElementById('pf-action').value = p?.action || 'buy';
   document.getElementById('pf-amount').value = p?.amount ?? '';
+  document.getElementById('pf-units').value = p?.units ?? '';
+  document.getElementById('pf-price').value = p?.price ?? '';
+  document.getElementById('pf-recurrence').value = p?.recurrence || '';
   document.getElementById('pf-date').value = p?.targetDate || today();
   document.getElementById('pf-broker').value = p?.broker || 'trade_republic';
   document.getElementById('pf-notes').value = p?.notes || '';
@@ -2712,12 +2850,17 @@ function savePlanForm() {
   if (!name) { document.getElementById('pf-hint').textContent = '⚠ Indica el nombre del activo'; return; }
   if (!(amount >= 0)) { document.getElementById('pf-hint').textContent = '⚠ Indica un importe válido'; return; }
   if (!targetDate) { document.getElementById('pf-hint').textContent = '⚠ Indica la fecha objetivo'; return; }
+  const units = parseFloat(document.getElementById('pf-units').value);
+  const price = parseFloat(document.getElementById('pf-price').value);
   const base = {
     name,
     isin: document.getElementById('pf-isin').value.trim().toUpperCase() || null,
     type: document.getElementById('pf-type').value,
     action: document.getElementById('pf-action').value,
     amount,
+    units: units > 0 ? units : null,
+    price: price > 0 ? price : null,
+    recurrence: document.getElementById('pf-recurrence').value || null,
     targetDate,
     broker: document.getElementById('pf-broker').value,
     notes: document.getElementById('pf-notes').value.trim(),
@@ -2756,12 +2899,15 @@ function openMarkDone(id) {
   if (!p) return;
   markDoneCtx = { mode: 'plan', id };
   document.getElementById('pd-summary').textContent =
-    (PLAN_ACTIONS[p.action]?.label || 'Operación') + ' · ' + p.name + ' · previsto ' + fmt(p.amount || 0) + ' el ' + (p.targetDate || '—');
+    (PLAN_ACTIONS[p.action]?.label || 'Operación') + ' · ' + p.name + ' · previsto ' + fmt(p.amount || 0) + ' el ' + (p.targetDate || '—') +
+    (p.recurrence && PLAN_RECURRENCES[p.recurrence] ? ' · ↻ ' + PLAN_RECURRENCES[p.recurrence].label : '');
   document.getElementById('pd-amount').value = p.amount ?? '';
-  document.getElementById('pd-units').value = '';
-  document.getElementById('pd-price').value = '';
+  document.getElementById('pd-units').value = p.units ?? '';
+  document.getElementById('pd-price').value = p.price ?? '';
+  if (!p.price && p.amount > 0 && p.units > 0) document.getElementById('pd-price').value = (p.amount / p.units).toFixed(4);
   document.getElementById('pd-date').value = today();
-  document.getElementById('pd-hint').textContent = 'Ajusta importe/unidades finales si difieren del plan. Al confirmar se crea la transacción en tu cartera.';
+  document.getElementById('pd-hint').textContent = 'Ajusta importe/unidades/precio finales si difieren del plan. Al confirmar se crea la transacción en tu cartera.' +
+    (p.recurrence ? ' Al ser recurrente, se creará automáticamente la siguiente planificada.' : '');
   document.getElementById('modal-plan-done').classList.add('open');
 }
 
@@ -2779,18 +2925,14 @@ function openMarkDonePendingTx(txId) {
   document.getElementById('modal-plan-done').classList.add('open');
 }
 
-function markDoneRecalc() {
-  const amount = parseFloat(document.getElementById('pd-amount').value);
-  const units = parseFloat(document.getElementById('pd-units').value);
-  const priceEl = document.getElementById('pd-price');
-  priceEl.value = (amount > 0 && units > 0) ? (amount / units).toFixed(4) : '';
-}
-
 function confirmMarkDone() {
   if (!markDoneCtx) return;
-  const amount = parseFloat(document.getElementById('pd-amount').value) || 0;
-  const units = parseFloat(document.getElementById('pd-units').value) || 0;
-  const avgPrice = (amount > 0 && units > 0) ? amount / units : 0;
+  let amount = parseFloat(document.getElementById('pd-amount').value) || 0;
+  let units = parseFloat(document.getElementById('pd-units').value) || 0;
+  let price = parseFloat(document.getElementById('pd-price').value) || 0;
+  if (!(amount > 0) && units > 0 && price > 0) amount = units * price;
+  if (!(units > 0) && amount > 0 && price > 0) units = amount / price;
+  const avgPrice = (amount > 0 && units > 0) ? amount / units : (price > 0 ? price : 0);
   const execDate = document.getElementById('pd-date').value || today();
 
   if (markDoneCtx.mode === 'pendingTx') {
@@ -2843,7 +2985,22 @@ function confirmMarkDone() {
       txId, completedAt: new Date().toISOString()
     });
     plannedInvestments = plannedInvestments.filter(x => x.id !== p.id);
+    // Recurring plan → schedule the next occurrence automatically
+    let nextCreated = null;
+    if (p.recurrence && PLAN_RECURRENCES[p.recurrence] && p.targetDate) {
+      let next = nextPlanDate(p.targetDate, p.recurrence);
+      let guard = 0;
+      while (next && next <= execDate && guard++ < 60) next = nextPlanDate(next, p.recurrence); // skip past dates if it was overdue
+      if (next) {
+        plannedInvestments.push({
+          ...p, id: genId(), targetDate: next,
+          createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+        });
+        nextCreated = next;
+      }
+    }
     save();
+    toast((txId ? '✓ Ejecutada y movida a la cartera' : '✓ Marcada como hecha') + (nextCreated ? ' · ↻ próxima: ' + nextCreated : ''));
     toast(txId ? '✓ Ejecutada y movida a la cartera' : '✓ Marcada como hecha');
   }
   markDoneCtx = null;
