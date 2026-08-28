@@ -381,6 +381,49 @@ select.cell-input { appearance: auto; }
 .area-chart-empty { font-size: 12px; color: var(--text3); text-align: center; padding: 20px 0; }
 
 .an-disclaimer { font-size: 10px; color: var(--text3); line-height: 1.5; margin-top: 4px; }
+
+/* ===== PLANNED INVESTMENTS ===== */
+.plan-summary { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px; }
+@media (max-width:520px){ .plan-summary { grid-template-columns:repeat(2,1fr); } }
+.plan-sum-card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--radius); padding:10px 12px; }
+.plan-sum-label { font-size:10px; color:var(--text3); text-transform:uppercase; letter-spacing:0.4px; font-weight:700; }
+.plan-sum-val { font-size:16px; font-weight:800; margin-top:2px; }
+.plan-sum-sub { font-size:10px; color:var(--text3); margin-top:1px; }
+.plan-card {
+  background:var(--bg2); border:1.5px dashed var(--border2); border-radius:var(--radius);
+  padding:12px 14px; margin-bottom:10px; display:flex; justify-content:space-between; gap:10px;
+}
+.plan-card.overdue-soft { border-color:rgba(251,191,36,0.55); background:rgba(251,191,36,0.05); }
+.plan-card.overdue-hard { border-color:rgba(239,68,68,0.55); background:var(--red-bg); }
+.plan-badge { font-size:9px; padding:1px 6px; border-radius:3px; font-weight:800; letter-spacing:0.4px; vertical-align:1px; }
+.plan-badge.pending  { background:rgba(96,165,250,0.15); color:var(--accent2); }
+.plan-badge.overdue  { background:rgba(239,68,68,0.18); color:#f87171; }
+.plan-badge.soon     { background:rgba(251,191,36,0.15); color:#fbbf24; }
+.plan-badge.action-buy   { background:rgba(16,185,129,0.15); color:#34d399; }
+.plan-badge.action-sell  { background:rgba(239,68,68,0.15); color:#f87171; }
+.plan-badge.action-other { background:rgba(139,92,246,0.18); color:#a78bfa; }
+.plan-name { font-size:14px; font-weight:700; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.plan-meta { font-size:11px; color:var(--text2); margin-top:3px; display:flex; gap:10px; flex-wrap:wrap; }
+.plan-notes { font-size:11px; color:var(--text3); margin-top:4px; font-style:italic; }
+.plan-actions { display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0; }
+.plan-amount { font-size:15px; font-weight:800; }
+.plan-btns { display:flex; gap:6px; }
+.plan-btn {
+  background:var(--bg3); border:1px solid var(--border2); color:var(--text2);
+  border-radius:7px; padding:5px 9px; font-size:11px; font-weight:700; cursor:pointer;
+}
+.plan-btn.done { background:rgba(16,185,129,0.12); border-color:rgba(16,185,129,0.4); color:#34d399; }
+.plan-btn.del  { color:var(--red); border-color:rgba(239,68,68,0.3); }
+.plan-hist-row { display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--text2); padding:7px 0; border-bottom:1px solid var(--border); }
+.plan-hist-row:last-child { border-bottom:none; }
+.kpi-chip { display:inline-block; font-size:10px; font-weight:700; padding:1px 6px; border-radius:4px; margin-right:4px; }
+.kpi-chip.up   { background:var(--green-bg); color:#34d399; }
+.kpi-chip.down { background:var(--red-bg); color:#f87171; }
+.kpi-chip.na   { background:var(--bg3); color:var(--text3); font-weight:600; }
+details.plan-history > summary { cursor:pointer; font-size:12px; font-weight:700; color:var(--text2); padding:8px 0; list-style:none; }
+details.plan-history > summary::before { content:'▸ '; color:var(--text3); }
+details.plan-history[open] > summary::before { content:'▾ '; }
+.modal .form-hint { font-size:11px; color:var(--text3); margin-top:4px; min-height:14px; }
 </style>
 </head>
 <body>
@@ -419,6 +462,117 @@ select.cell-input { appearance: auto; }
 <div class="page" id="page-add">
   <h2 id="form-title">Nueva transacción</h2>
   <div id="form-content"></div>
+</div>
+
+<!-- PLANNED PAGE -->
+<div class="page" id="page-planned">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px">
+    <h1>Planificado</h1>
+    <button onclick="openPlanForm()" style="background:var(--accent);border:none;color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer">＋ Nueva planificada</button>
+  </div>
+  <p class="subtitle" id="planned-subtitle">Inversiones previstas, aún no ejecutadas</p>
+  <div id="planned-content"></div>
+</div>
+
+<!-- MODAL: Plan form (create / edit) -->
+<div class="modal-overlay" id="modal-plan-form">
+  <div class="modal" style="max-width:440px;width:95vw">
+    <h3 id="plan-form-title">Nueva inversión planificada</h3>
+    <div class="form-group">
+      <label class="form-label">Activo / nombre</label>
+      <input class="form-input" id="pf-name" list="pf-name-list" placeholder="iShares Core MSCI World" maxlength="80" onchange="planFormAutofill()">
+      <datalist id="pf-name-list"></datalist>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">ISIN / ticker <span style="color:var(--text3)">(opcional)</span></label>
+        <input class="form-input mono" id="pf-isin" placeholder="IE00B4L5Y983" maxlength="24" style="text-transform:uppercase">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tipo de activo</label>
+        <select class="form-input" id="pf-type"></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Operación</label>
+        <select class="form-input" id="pf-action">
+          <option value="buy">Compra</option>
+          <option value="sell">Venta</option>
+          <option value="contribution">Aportación</option>
+          <option value="rebalance">Rebalanceo</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Importe previsto (€)</label>
+        <input class="form-input" id="pf-amount" type="number" step="0.01" min="0" placeholder="1000.00">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Fecha objetivo</label>
+        <input class="form-input" id="pf-date" type="date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Broker</label>
+        <select class="form-input" id="pf-broker"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notas <span style="color:var(--text3)">(opcional)</span></label>
+      <input class="form-input" id="pf-notes" placeholder="p. ej. tras cobrar la nómina" maxlength="140">
+    </div>
+    <p class="form-hint" id="pf-hint"></p>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-primary" onclick="savePlanForm()">Guardar</button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-plan-form')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Mark planned as done -->
+<div class="modal-overlay" id="modal-plan-done">
+  <div class="modal" style="max-width:440px;width:95vw">
+    <h3>✓ Confirmar ejecución</h3>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:10px" id="pd-summary"></p>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Importe final (€)</label>
+        <input class="form-input" id="pd-amount" type="number" step="0.01" min="0" oninput="markDoneRecalc()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Unidades <span style="color:var(--text3)">(opcional)</span></label>
+        <input class="form-input" id="pd-units" type="number" step="0.000001" min="0" oninput="markDoneRecalc()">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Precio / unidad (€)</label>
+        <input class="form-input" id="pd-price" type="number" step="0.0001" min="0" readonly style="opacity:0.75">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fecha de ejecución</label>
+        <input class="form-input" id="pd-date" type="date">
+      </div>
+    </div>
+    <p class="form-hint" id="pd-hint"></p>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-primary" onclick="confirmMarkDone()">Confirmar y mover a cartera</button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-plan-done')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Generic destructive confirmation -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal" style="max-width:360px">
+    <h3 id="confirm-title">¿Seguro?</h3>
+    <p style="font-size:12px;color:var(--text2);margin-bottom:14px" id="confirm-msg"></p>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="confirm-yes" style="background:var(--red);color:#fff;border:none">Eliminar</button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-confirm')">Cancelar</button>
+    </div>
+  </div>
 </div>
 
 <!-- DETAIL PAGE -->
@@ -736,6 +890,10 @@ select.cell-input { appearance: auto; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
     Añadir
   </button>
+  <button class="nav-btn" onclick="goTo('planned')" data-page="planned" style="position:relative">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    Plan<span id="nav-plan-badge" style="display:none;position:absolute;top:4px;right:calc(50% - 18px);width:7px;height:7px;border-radius:50%;background:var(--red)"></span>
+  </button>
   <button class="nav-btn" onclick="goTo('table')" data-page="table">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
     Tabla
@@ -839,6 +997,8 @@ async function saveToFirestore() {
   try {
     await fbDb.collection('portfolios').doc(fbUser.uid).set({
       transactions: txs,
+      planned: plannedInvestments,
+      plannedHistory: plannedHistory,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       txCount: txs.length
     });
@@ -863,6 +1023,14 @@ async function loadFromFirestore() {
         localStorage.setItem(STORE_KEY, JSON.stringify(txs));
         renderPortfolio();
       }
+      if (Array.isArray(data.planned)) {
+        plannedInvestments = data.planned;
+        localStorage.setItem(PLANNED_KEY, JSON.stringify(plannedInvestments));
+      }
+      if (Array.isArray(data.plannedHistory)) {
+        plannedHistory = data.plannedHistory;
+        localStorage.setItem(PLANHIST_KEY, JSON.stringify(plannedHistory));
+      }
     } else if (txs.length > 0) {
       await saveToFirestore();
     }
@@ -886,6 +1054,16 @@ function listenToFirestore() {
             renderPortfolio();
             setSyncStatus('ok', 'Sincronizado');
           }
+        }
+        if (Array.isArray(data.planned) && JSON.stringify(data.planned) !== JSON.stringify(plannedInvestments)) {
+          plannedInvestments = data.planned;
+          localStorage.setItem(PLANNED_KEY, JSON.stringify(plannedInvestments));
+          if (document.getElementById('page-planned')?.classList.contains('active')) renderPlanned();
+          updatePlanNavBadge();
+        }
+        if (Array.isArray(data.plannedHistory) && JSON.stringify(data.plannedHistory) !== JSON.stringify(plannedHistory)) {
+          plannedHistory = data.plannedHistory;
+          localStorage.setItem(PLANHIST_KEY, JSON.stringify(plannedHistory));
         }
       }
       if (doc.metadata.hasPendingWrites) setSyncStatus('syncing', 'Pendiente...');
@@ -933,6 +1111,7 @@ const TYPES = [
   { id:"Fund", label:"Fondo" },
   { id:"Crypto", label:"Crypto" },
   { id:"Pension", label:"Pensión / bAV" },
+  { id:"Cash", label:"Cash / Liquidez" },
   { id:"Other", label:"Otro" }
 ];
 const SECTORS = [
@@ -977,7 +1156,14 @@ const DISTRIB_KEY   = 'portfolio-distributions';
 const OVERRIDE_KEY  = 'portfolio-pnl-overrides';
 const SETTINGS_KEY  = 'portfolio-settings';
 const PLANVAL_KEY   = 'portfolio-planvalues';
+const PLANNED_KEY   = 'portfolio-planned';        // one-off planned investments (array)
+const PLANHIST_KEY  = 'portfolio-planned-history'; // completed planned investments log (array)
+const SNAPS_KEY     = 'portfolio-snapshots';       // { 'YYYY-MM-DD': totalPortfolioValue }
+const BENCH_KEY     = 'portfolio-benchmark';       // benchmark ticker string
 let txs = [];
+let plannedInvestments = []; // { id, name, isin, type, action, amount, targetDate, broker, notes, createdAt, updatedAt }
+let plannedHistory = [];     // { id, name, action, amountPlanned, amountFinal, plannedDate, executedDate, txId, completedAt }
+let valueSnapshots = {};     // daily portfolio value snapshots, accrued over time
 let filterBrokers = new Set(['all']);
 let editingTxId = null;
 let editingFromIsin = null;
@@ -1000,7 +1186,7 @@ const getBroker = id => BROKERS.find(b => b.id === id) || BROKERS[BROKERS.length
 const getContrib = id => CONTRIBS.find(c => c.id === id) || CONTRIBS[3];
 const getSector = id => SECTORS.find(s => s.id === id) || SECTORS[SECTORS.length - 1];
 const getIssuer = id => ISSUERS.find(i => i.id === id) || ISSUERS[ISSUERS.length - 1];
-const typeColors = { ETF: '#3b82f6', Stock: '#fbbf24', Bond: '#10b981', Fund: '#ec4899', Crypto: '#f97316', Pension: '#8b5cf6', Other: '#6b7280' };
+const typeColors = { ETF: '#3b82f6', Stock: '#fbbf24', Bond: '#10b981', Fund: '#ec4899', Crypto: '#f97316', Pension: '#8b5cf6', Cash: '#94a3b8', Other: '#6b7280' };
 
 /* ===== STORAGE ===== */
 function save() {
@@ -1010,6 +1196,9 @@ function save() {
   localStorage.setItem(OVERRIDE_KEY, JSON.stringify(pnlOverrides));
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(positionSettings));
   localStorage.setItem(PLANVAL_KEY, JSON.stringify(planValues));
+  localStorage.setItem(PLANNED_KEY, JSON.stringify(plannedInvestments));
+  localStorage.setItem(PLANHIST_KEY, JSON.stringify(plannedHistory));
+  localStorage.setItem(SNAPS_KEY, JSON.stringify(valueSnapshots));
   if (fbUser) debouncedCloudSave();
 }
 function init() {
@@ -1019,8 +1208,13 @@ function init() {
   pnlOverrides  = JSON.parse(localStorage.getItem(OVERRIDE_KEY) || '{}');
   positionSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
   planValues    = JSON.parse(localStorage.getItem(PLANVAL_KEY) || '{}');
+  plannedInvestments = JSON.parse(localStorage.getItem(PLANNED_KEY) || '[]');
+  plannedHistory     = JSON.parse(localStorage.getItem(PLANHIST_KEY) || '[]');
+  valueSnapshots     = JSON.parse(localStorage.getItem(SNAPS_KEY) || '{}');
   checkScheduledPositions();
+  recordSnapshot();
   renderPortfolio();
+  updatePlanNavBadge();
   initFirebase();
 }
 
@@ -1138,6 +1332,7 @@ function goTo(page) {
   if (nb) nb.classList.add('active');
   if (page === 'portfolio') renderPortfolio();
   if (page === 'add') renderForm();
+  if (page === 'planned') renderPlanned();
   if (page === 'data') updateDataInfo();
   if (page === 'table') renderTable();
   if (page === 'analysis') renderAnalysis();
@@ -2093,15 +2288,48 @@ function renderAnalysis() {
 
   const allocation = buildAllocation(groups, anDimension);
 
+  // ── New indicators ──
+  const ch1 = valueChange(1), ch7 = valueChange(7), ch30 = valueChange(30);
+  const risk = computeRiskStats();
+  const cashValue = groups.filter(g => g.type === 'Cash').reduce((s, g) => s + (g.currentValue || 0), 0);
+  const cashPct = patrimonio > 0 ? (cashValue / patrimonio) * 100 : 0;
+  const planSum = plannedSummary();
+  const chip = (label, c) => c === null
+    ? '<span class="kpi-chip na">' + label + ' —</span>'
+    : '<span class="kpi-chip ' + (c.abs >= 0 ? 'up' : 'down') + '">' + label + ' ' + (c.abs >= 0 ? '+' : '') + c.pct.toFixed(2) + '%</span>';
+  const snapDays = risk.obs || 0;
+
   let html = '';
   html += '<div class="an-section"><div class="kpi-grid">';
-  html += '<div class="kpi-card" style="--kpi-accent:#3b82f6"><div class="kpi-label">Patrimonio total</div><div class="kpi-value">' + fmt(patrimonio) + '</div><div class="kpi-sub">' + activeCount + ' activa' + (activeCount !== 1 ? 's' : '') + (closedCount ? ' · ' + closedCount + ' cerrada' + (closedCount !== 1 ? 's' : '') : '') + '</div></div>';
+  html += '<div class="kpi-card" style="--kpi-accent:#3b82f6"><div class="kpi-label">Patrimonio total</div><div class="kpi-value">' + fmt(patrimonio) + '</div><div class="kpi-sub">' + chip('1d', ch1) + chip('7d', ch7) + chip('30d', ch30) + '</div><div class="kpi-sub">' + activeCount + ' activa' + (activeCount !== 1 ? 's' : '') + (closedCount ? ' · ' + closedCount + ' cerrada' + (closedCount !== 1 ? 's' : '') : '') + '</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:' + (pnlTotal >= 0 ? '#10b981' : '#ef4444') + '"><div class="kpi-label">P&amp;L total</div><div class="kpi-value ' + (pnlTotal >= 0 ? 'up' : 'down') + '">' + (pnlTotal >= 0 ? '+' : '') + fmt(pnlTotal) + '</div><div class="kpi-sub ' + (pnlTotal >= 0 ? 'up' : 'down') + '">' + (pnlPctTotal >= 0 ? '+' : '') + pnlPctTotal.toFixed(2) + '%</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:#8b5cf6"><div class="kpi-label">Rentabilidad anualizada</div><div class="kpi-value sm ' + (xirr !== null ? (xirr >= 0 ? 'up' : 'down') : '') + '">' + (xirr !== null ? (xirr >= 0 ? '+' : '') + (xirr * 100).toFixed(2) + '%' : '—') + '</div><div class="kpi-sub">XIRR · money-weighted</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:#f59e0b"><div class="kpi-label">TER medio ponderado</div><div class="kpi-value sm">' + weightedTer.toFixed(2) + '%</div><div class="kpi-sub">≈ ' + fmt(annualCostEur) + ' / año</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:#06b6d4"><div class="kpi-label">Distribuciones</div><div class="kpi-value sm">' + fmt(distribTotal) + '</div><div class="kpi-sub">recibidas acumuladas</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:#ec4899"><div class="kpi-label">Invertido neto</div><div class="kpi-value sm">' + fmt(investedNet) + '</div><div class="kpi-sub">coste efectivo</div></div>';
+  html += '<div class="kpi-card" style="--kpi-accent:#94a3b8"><div class="kpi-label">Cash / Invertido</div><div class="kpi-value sm">' + cashPct.toFixed(1) + '%</div><div class="kpi-sub">' + (cashValue > 0 ? fmt(cashValue) + ' en liquidez' : 'añade posiciones tipo "Cash"') + '</div></div>';
   html += '</div></div>';
+
+  // ── Risk (accrues from daily snapshots) ──
+  html += '<div class="an-section"><div class="an-section-title">Riesgo <span class="an-hint">calculado sobre tus snapshots diarios de valor, ajustado por aportaciones</span></div>';
+  html += '<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">';
+  if (risk.volAnnual !== undefined && snapDays >= 10) {
+    html += '<div class="kpi-card" style="--kpi-accent:#f59e0b"><div class="kpi-label">Volatilidad anualizada</div><div class="kpi-value sm">' + risk.volAnnual.toFixed(1) + '%</div><div class="kpi-sub">' + snapDays + ' días de datos</div></div>';
+    html += '<div class="kpi-card" style="--kpi-accent:#ef4444"><div class="kpi-label">Máx. drawdown</div><div class="kpi-value sm down">' + risk.maxDD.toFixed(1) + '%</div><div class="kpi-sub">desde máximo observado</div></div>';
+    html += '<div class="kpi-card" style="--kpi-accent:#8b5cf6"><div class="kpi-label">Ratio de Sharpe</div><div class="kpi-value sm">' + (snapDays >= 30 && risk.sharpe !== null ? risk.sharpe.toFixed(2) : '—') + '</div><div class="kpi-sub">' + (snapDays >= 30 ? 'rf 2% · aprox.' : 'necesita ≥30 días') + '</div></div>';
+  } else {
+    html += '<div class="kpi-card" style="grid-column:1/-1;--kpi-accent:#475569"><div class="kpi-label">Volatilidad · Drawdown · Sharpe</div><div class="kpi-value sm" style="color:var(--text3)">Acumulando historial…</div><div class="kpi-sub">La app guarda un snapshot del valor total cada día que la abres (' + snapDays + '/10 días mínimos). Sin datos históricos de precios, estos indicadores se activan solos con el uso.</div></div>';
+  }
+  html += '</div></div>';
+
+  // ── Benchmark ──
+  const benchTicker = localStorage.getItem(BENCH_KEY) || '^GSPC';
+  html += '<div class="an-section"><div class="an-section-title">Benchmark <span class="an-hint">tu cartera vs. un índice, mismo periodo</span></div><div class="chart-card">';
+  html += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">';
+  html += '<input class="form-input mono" id="bench-ticker" value="' + escAttr(benchTicker) + '" style="max-width:130px;padding:7px 10px;font-size:12px" placeholder="^GSPC">';
+  html += '<button class="btn btn-primary" id="bench-btn" style="width:auto;padding:8px 16px;font-size:12px" onclick="runBenchmarkCompare()">Comparar</button>';
+  html += '<span style="font-size:10px;color:var(--text3)">^GSPC = S&amp;P 500 · ^STOXX50E, URTH, VWCE.DE…</span>';
+  html += '</div><div id="bench-result" style="min-height:18px;margin-top:4px"></div></div></div>';
 
   html += '<div class="an-section"><div class="an-section-title">Índice de salud del portfolio <span class="an-hint">heurística propia, no es asesoramiento</span></div>';
   html += '<div class="chart-card"><div class="health-wrap">';
@@ -2164,11 +2392,464 @@ function renderAnalysis() {
   html += '<div class="kpi-card" style="--kpi-accent:#3b82f6"><div class="kpi-label">Ritmo mensual</div><div class="kpi-value sm">' + fmt(monthlyRunRate) + '</div><div class="kpi-sub">recurrente</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:#8b5cf6"><div class="kpi-label">Aportado este año</div><div class="kpi-value sm">' + fmt(ytdContributed) + '</div><div class="kpi-sub">YTD ' + new Date().getFullYear() + '</div></div>';
   html += '<div class="kpi-card" style="--kpi-accent:#10b981"><div class="kpi-label">Proyección anual</div><div class="kpi-value sm">' + fmt(monthlyRunRate * 12) + '</div><div class="kpi-sub">al ritmo actual</div></div>';
-  html += '</div></div>';
+  html += '</div>';
+  if (planSum.count > 0) {
+    html += '<div class="kpi-grid" style="grid-template-columns:repeat(3,1fr);margin-top:8px">';
+    html += '<div class="kpi-card" style="--kpi-accent:#60a5fa"><div class="kpi-label">Planificado 30 días</div><div class="kpi-value sm">' + fmt(planSum.d30) + '</div><div class="kpi-sub">comprometido</div></div>';
+    html += '<div class="kpi-card" style="--kpi-accent:#60a5fa"><div class="kpi-label">Planificado 90 días</div><div class="kpi-value sm">' + fmt(planSum.d90) + '</div><div class="kpi-sub">' + planSum.count + ' operación' + (planSum.count !== 1 ? 'es' : '') + '</div></div>';
+    html += '<div class="kpi-card" style="--kpi-accent:' + (planSum.overdue ? '#ef4444' : '#475569') + '"><div class="kpi-label">Vencidas</div><div class="kpi-value sm' + (planSum.overdue ? ' down' : '') + '">' + planSum.overdue + '</div><div class="kpi-sub">' + (planSum.overdue ? fmt(planSum.overdueAmt) + ' sin ejecutar' : 'todo al día ✓') + '</div></div>';
+    html += '</div>';
+  }
+  html += '</div>';
 
   html += '<p class="an-disclaimer">Los indicadores de esta pantalla (XIRR, índice de salud, concentración) son cálculos automáticos a partir de tus datos registrados, con fines informativos. No constituyen asesoramiento financiero.</p>';
 
   content.innerHTML = html;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   VALUE SNAPSHOTS · RISK · BENCHMARK
+   One snapshot of total portfolio value per day (taken on app
+   open and after each price refresh). Daily/weekly/monthly
+   change, volatility, drawdown and Sharpe are computed from
+   this series as it accrues — the app has no historical price
+   feed, so these indicators "wake up" as days of data build up.
+   ═══════════════════════════════════════════════════════════ */
+function currentPortfolioValue() {
+  const groups = getGroups({ brokerFilter: new Set(['all']) }).filter(g => !g.excludeFromGlobal);
+  return groups.reduce((s, g) => s + (g.currentValue || 0), 0);
+}
+
+function recordSnapshot() {
+  const v = currentPortfolioValue();
+  if (!(v > 0)) return;
+  const d = today();
+  const prev = valueSnapshots[d];
+  valueSnapshots[d] = v;
+  // prune to ~2 years
+  const keys = Object.keys(valueSnapshots).sort();
+  while (keys.length > 750) delete valueSnapshots[keys.shift()];
+  if (prev !== v) localStorage.setItem(SNAPS_KEY, JSON.stringify(valueSnapshots));
+}
+
+function snapshotSeries() {
+  return Object.keys(valueSnapshots).sort().map(d => ({ date: d, value: valueSnapshots[d] }));
+}
+
+// Value change vs the closest snapshot at least `days` old. Returns null until enough history exists.
+function valueChange(days) {
+  const series = snapshotSeries();
+  if (series.length < 2) return null;
+  const nowV = series[series.length - 1].value;
+  const target = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  let ref = null;
+  for (const s of series) { if (s.date <= target) ref = s; else break; }
+  if (!ref || !(ref.value > 0)) return null;
+  return { abs: nowV - ref.value, pct: (nowV / ref.value - 1) * 100, since: ref.date };
+}
+
+// Net external cashflow (contributions − sales) strictly after d1, up to and including d2.
+function netFlowBetween(d1, d2) {
+  return txs.reduce((s, t) => {
+    if (!t.date || t.pending || !t.cost) return s;
+    if (t.date > d1 && t.date <= d2) return s + (t.txType === 'sell' ? -t.cost : t.cost);
+    return s;
+  }, 0);
+}
+
+// Flow-adjusted daily returns, annualized volatility, max drawdown, Sharpe.
+// Contributions are stripped out of each period's return so a deposit
+// doesn't masquerade as performance.
+function computeRiskStats() {
+  const series = snapshotSeries();
+  if (series.length < 2) return { obs: series.length };
+  const rets = [];
+  for (let i = 1; i < series.length; i++) {
+    const a = series[i - 1], b = series[i];
+    const flow = netFlowBetween(a.date, b.date);
+    const gapDays = Math.max(1, (new Date(b.date) - new Date(a.date)) / 86400000);
+    if (a.value > 0 && (b.value - flow) > 0) {
+      rets.push(Math.log((b.value - flow) / a.value) / gapDays); // per-day log return
+    }
+  }
+  const obs = rets.length;
+  if (obs < 2) return { obs: series.length };
+  const mean = rets.reduce((s, r) => s + r, 0) / obs;
+  const variance = rets.reduce((s, r) => s + (r - mean) * (r - mean), 0) / (obs - 1);
+  const volAnnual = Math.sqrt(variance) * Math.sqrt(252) * 100;
+  // Max drawdown on the raw value series (what you'd actually have seen)
+  let peak = series[0].value, maxDD = 0;
+  series.forEach(s => { peak = Math.max(peak, s.value); maxDD = Math.min(maxDD, s.value / peak - 1); });
+  // Flow-adjusted annualized return over the window (TWR-style)
+  const annRet = mean * 252 * 100;
+  const RISK_FREE = 2.0; // % — approx. ECB deposit rate; adjust in code if needed
+  const sharpe = volAnnual > 0 ? (annRet - RISK_FREE) / volAnnual : null;
+  return { obs: series.length, volAnnual, maxDD: maxDD * 100, annRet, sharpe };
+}
+
+/* ── Benchmark comparison (on demand — one Yahoo fetch) ── */
+async function runBenchmarkCompare() {
+  const btn = document.getElementById('bench-btn');
+  const out = document.getElementById('bench-result');
+  if (!btn || !out) return;
+  const ticker = (document.getElementById('bench-ticker')?.value || '^GSPC').trim() || '^GSPC';
+  localStorage.setItem(BENCH_KEY, ticker);
+  const series = snapshotSeries();
+  if (series.length < 2) { out.innerHTML = '<span style="color:var(--text3)">Se necesitan al menos 2 días de snapshots de valor. Vuelve mañana 🙂</span>'; return; }
+  btn.disabled = true; btn.textContent = 'Cargando…';
+  out.innerHTML = '<span style="color:var(--text3)">Consultando ' + esc(ticker) + '…</span>';
+  try {
+    const startDate = series[0].date;
+    const days = Math.max(7, Math.ceil((Date.now() - new Date(startDate)) / 86400000));
+    const range = days <= 30 ? '1mo' : days <= 92 ? '3mo' : days <= 366 ? '1y' : '2y';
+    const data = await fetchYahoo('/v8/finance/chart/' + encodeURIComponent(ticker) + '?interval=1d&range=' + range);
+    const res = data?.chart?.result?.[0];
+    const ts = res?.timestamp || [];
+    const closes = res?.indicators?.quote?.[0]?.close || [];
+    const pts = ts.map((t, i) => ({ date: new Date(t * 1000).toISOString().slice(0, 10), close: closes[i] }))
+      .filter(p => p.close != null && p.date >= startDate);
+    if (pts.length < 2) throw new Error('Sin datos suficientes del benchmark');
+    const benchRet = (pts[pts.length - 1].close / pts[0].close - 1) * 100;
+    // Portfolio flow-adjusted return over the same window
+    let acc = 1;
+    for (let i = 1; i < series.length; i++) {
+      const a = series[i - 1], b = series[i];
+      const flow = netFlowBetween(a.date, b.date);
+      if (a.value > 0 && (b.value - flow) > 0) acc *= (b.value - flow) / a.value;
+    }
+    const portRet = (acc - 1) * 100;
+    const diff = portRet - benchRet;
+    const cls = v => v >= 0 ? 'up' : 'down';
+    const sign = v => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+    out.innerHTML =
+      '<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;margin-top:6px">' +
+      '<span>Tu cartera: <b class="' + cls(portRet) + '">' + sign(portRet) + '</b></span>' +
+      '<span>' + esc(ticker) + ': <b class="' + cls(benchRet) + '">' + sign(benchRet) + '</b></span>' +
+      '<span>Diferencia: <b class="' + cls(diff) + '">' + sign(diff) + '</b></span>' +
+      '</div><div style="font-size:10px;color:var(--text3);margin-top:4px">Periodo: ' + startDate + ' → hoy · retorno de cartera ajustado por aportaciones (TWR aprox.)</div>';
+  } catch (err) {
+    out.innerHTML = '<span style="color:var(--red);font-size:12px">Error: ' + esc(err.message || 'sin conexión') + '</span>';
+  }
+  btn.disabled = false; btn.textContent = 'Comparar';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PLANNED INVESTMENTS (one-off, with target date)
+   Stored in `plannedInvestments`; completions logged in
+   `plannedHistory`. Distinct from `scheduledPlans`, which keeps
+   generating the recurring monthly contributions as before.
+   ═══════════════════════════════════════════════════════════ */
+const PLAN_ACTIONS = {
+  buy:          { label: 'Compra',      badge: 'action-buy' },
+  sell:         { label: 'Venta',       badge: 'action-sell' },
+  contribution: { label: 'Aportación',  badge: 'action-buy' },
+  rebalance:    { label: 'Rebalanceo',  badge: 'action-other' }
+};
+let editingPlanId = null;
+let markDoneCtx = null; // { mode:'plan'|'pendingTx', id }
+
+function planDaysOverdue(p) {
+  if (!p.targetDate) return 0;
+  return Math.floor((new Date(today()) - new Date(p.targetDate)) / 86400000);
+}
+
+function updatePlanNavBadge() {
+  const badge = document.getElementById('nav-plan-badge');
+  if (!badge) return;
+  const overdue = plannedInvestments.some(p => planDaysOverdue(p) > 0) ||
+    txs.some(t => t.pending && t.date && t.date < today());
+  badge.style.display = overdue ? 'block' : 'none';
+}
+
+function plannedSummary() {
+  const now = new Date(today());
+  const inDays = d => Math.ceil((new Date(d) - now) / 86400000);
+  const sum = { count: plannedInvestments.length, total: 0, d30: 0, d60: 0, d90: 0, overdue: 0, overdueAmt: 0 };
+  plannedInvestments.forEach(p => {
+    const amt = p.amount || 0;
+    sum.total += amt;
+    const d = p.targetDate ? inDays(p.targetDate) : 9999;
+    if (d < 0) { sum.overdue++; sum.overdueAmt += amt; }
+    if (d >= 0 && d <= 30) sum.d30 += amt;
+    if (d >= 0 && d <= 60) sum.d60 += amt;
+    if (d >= 0 && d <= 90) sum.d90 += amt;
+  });
+  return sum;
+}
+
+function renderPlanned() {
+  const el = document.getElementById('planned-content');
+  const sum = plannedSummary();
+  document.getElementById('planned-subtitle').textContent =
+    sum.count ? sum.count + ' pendiente' + (sum.count !== 1 ? 's' : '') + ' · ' + fmt(sum.total) + ' comprometidos' : 'Inversiones previstas, aún no ejecutadas';
+
+  let html = '';
+  // Summary strip
+  html += '<div class="plan-summary">' +
+    '<div class="plan-sum-card"><div class="plan-sum-label">Pendientes</div><div class="plan-sum-val">' + sum.count + '</div><div class="plan-sum-sub">' + fmt(sum.total) + ' total</div></div>' +
+    '<div class="plan-sum-card"><div class="plan-sum-label">Próx. 30 días</div><div class="plan-sum-val">' + fmt(sum.d30) + '</div></div>' +
+    '<div class="plan-sum-card"><div class="plan-sum-label">Próx. 90 días</div><div class="plan-sum-val">' + fmt(sum.d90) + '</div></div>' +
+    '<div class="plan-sum-card" style="' + (sum.overdue ? 'border-color:rgba(239,68,68,0.5)' : '') + '"><div class="plan-sum-label">Vencidas</div><div class="plan-sum-val" style="' + (sum.overdue ? 'color:var(--red)' : '') + '">' + sum.overdue + '</div>' + (sum.overdue ? '<div class="plan-sum-sub">' + fmt(sum.overdueAmt) + '</div>' : '') + '</div>' +
+    '</div>';
+
+  // Pending list
+  const sorted = [...plannedInvestments].sort((a, b) => (a.targetDate || '9999').localeCompare(b.targetDate || '9999'));
+  if (!sorted.length) {
+    html += '<div class="empty"><div style="font-size:36px;margin-bottom:8px">🗓️</div>' +
+      '<p style="color:#f1f5f9;font-weight:600">Nada planificado todavía</p>' +
+      '<p style="font-size:12px;color:var(--text3);margin-top:4px">Crea una inversión planificada y márcala como hecha cuando la ejecutes</p></div>';
+  } else {
+    sorted.forEach(p => {
+      const od = planDaysOverdue(p);
+      const cls = od > 7 ? 'overdue-hard' : od > 0 ? 'overdue-soft' : '';
+      const act = PLAN_ACTIONS[p.action] || PLAN_ACTIONS.buy;
+      const statusBadge = od > 0
+        ? '<span class="plan-badge overdue">VENCIDA · ' + od + 'd</span>'
+        : '<span class="plan-badge pending">PENDIENTE</span>';
+      html += '<div class="plan-card ' + cls + '">' +
+        '<div style="min-width:0">' +
+          '<div class="plan-name">' + esc(p.name) + ' <span class="plan-badge ' + act.badge + '">' + act.label.toUpperCase() + '</span>' + statusBadge + '</div>' +
+          '<div class="plan-meta">' +
+            '<span>📅 ' + (p.targetDate || 'sin fecha') + '</span>' +
+            (p.isin ? '<span class="mono">' + esc(p.isin) + '</span>' : '') +
+            '<span>' + getBroker(p.broker).label + '</span>' +
+          '</div>' +
+          (p.notes ? '<div class="plan-notes">' + esc(p.notes) + '</div>' : '') +
+        '</div>' +
+        '<div class="plan-actions">' +
+          '<div class="plan-amount">' + fmt(p.amount || 0) + '</div>' +
+          '<div class="plan-btns">' +
+            '<button class="plan-btn done" onclick="openMarkDone(\'' + p.id + '\')">✓ Hecha</button>' +
+            '<button class="plan-btn" onclick="openPlanForm(\'' + p.id + '\')">✎</button>' +
+            '<button class="plan-btn del" onclick="requestDeletePlan(\'' + p.id + '\')">🗑</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+
+  // Recurring monthly pendings (generated by the existing auto-scheduler) — surfaced here too
+  const pendingTxs = txs.filter(t => t.pending).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  if (pendingTxs.length) {
+    html += '<div class="an-section-title" style="margin-top:18px">Aportaciones mensuales pendientes <span class="an-hint">generadas por tus planes recurrentes</span></div>';
+    pendingTxs.forEach(t => {
+      const od = t.date && t.date < today() ? Math.floor((new Date(today()) - new Date(t.date)) / 86400000) : 0;
+      html += '<div class="plan-card ' + (od > 7 ? 'overdue-hard' : od > 0 ? 'overdue-soft' : '') + '">' +
+        '<div style="min-width:0">' +
+          '<div class="plan-name">' + esc(t.name) + ' <span class="plan-badge action-buy">MENSUAL</span>' +
+          (od > 0 ? '<span class="plan-badge overdue">VENCIDA · ' + od + 'd</span>' : '<span class="plan-badge pending">PENDIENTE</span>') + '</div>' +
+          '<div class="plan-meta"><span>📅 ' + (t.date || '—') + '</span><span>' + getBroker(t.broker).label + '</span></div>' +
+        '</div>' +
+        '<div class="plan-actions">' +
+          '<div class="plan-amount">' + (t.cost ? fmt(t.cost) : '—') + '</div>' +
+          '<div class="plan-btns"><button class="plan-btn done" onclick="openMarkDonePendingTx(\'' + t.id + '\')">✓ Confirmar</button></div>' +
+        '</div>' +
+      '</div>';
+    });
+  }
+
+  // History log
+  if (plannedHistory.length) {
+    const rows = [...plannedHistory].sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || '')).slice(0, 30);
+    html += '<details class="plan-history" style="margin-top:16px"><summary>Historial de planificadas completadas (' + plannedHistory.length + ')</summary><div class="chart-card">';
+    rows.forEach(h => {
+      const delay = h.plannedDate && h.executedDate
+        ? Math.round((new Date(h.executedDate) - new Date(h.plannedDate)) / 86400000) : null;
+      const delayTxt = delay === null ? '' :
+        delay === 0 ? ' · en fecha' :
+        delay > 0 ? ' · <span style="color:#fbbf24">+' + delay + 'd tarde</span>' :
+        ' · <span style="color:#34d399">' + (-delay) + 'd antes</span>';
+      html += '<div class="plan-hist-row">' +
+        '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(h.name) + ' · ' + (PLAN_ACTIONS[h.action]?.label || h.action) + '</span>' +
+        '<span style="flex-shrink:0">' + fmt(h.amountFinal || 0) + ' · plan ' + (h.plannedDate || '—') + ' → ejec. ' + (h.executedDate || '—') + delayTxt + '</span>' +
+      '</div>';
+    });
+    html += '</div></details>';
+  }
+
+  el.innerHTML = html;
+  updatePlanNavBadge();
+}
+
+/* ── Create / edit ── */
+function openPlanForm(id) {
+  editingPlanId = id || null;
+  const p = id ? plannedInvestments.find(x => x.id === id) : null;
+  document.getElementById('plan-form-title').textContent = p ? 'Editar planificada' : 'Nueva inversión planificada';
+  // populate selects
+  document.getElementById('pf-type').innerHTML = TYPES.map(t => '<option value="' + t.id + '">' + t.label + '</option>').join('');
+  document.getElementById('pf-broker').innerHTML = BROKERS.map(b => '<option value="' + b.id + '">' + b.label + '</option>').join('');
+  // datalist of existing positions for quick pick
+  const names = [...new Map(txs.map(t => [t.name, t])).values()];
+  document.getElementById('pf-name-list').innerHTML = names.map(t => '<option value="' + escAttr(t.name) + '">').join('');
+  document.getElementById('pf-name').value = p?.name || '';
+  document.getElementById('pf-isin').value = p?.isin || '';
+  document.getElementById('pf-type').value = p?.type || 'ETF';
+  document.getElementById('pf-action').value = p?.action || 'buy';
+  document.getElementById('pf-amount').value = p?.amount ?? '';
+  document.getElementById('pf-date').value = p?.targetDate || today();
+  document.getElementById('pf-broker').value = p?.broker || 'trade_republic';
+  document.getElementById('pf-notes').value = p?.notes || '';
+  document.getElementById('pf-hint').textContent = '';
+  document.getElementById('modal-plan-form').classList.add('open');
+}
+
+// If the chosen name matches an existing position, inherit its ISIN / type / broker
+function planFormAutofill() {
+  const name = document.getElementById('pf-name').value.trim();
+  const match = txs.find(t => t.name === name);
+  if (!match) return;
+  if (!document.getElementById('pf-isin').value) document.getElementById('pf-isin').value = match.isin || '';
+  document.getElementById('pf-type').value = match.type || 'ETF';
+  document.getElementById('pf-broker').value = match.broker || 'trade_republic';
+  document.getElementById('pf-hint').textContent = '↳ datos heredados de tu posición existente';
+}
+
+function savePlanForm() {
+  const name = document.getElementById('pf-name').value.trim();
+  const amount = parseFloat(document.getElementById('pf-amount').value);
+  const targetDate = document.getElementById('pf-date').value;
+  if (!name) { document.getElementById('pf-hint').textContent = '⚠ Indica el nombre del activo'; return; }
+  if (!(amount >= 0)) { document.getElementById('pf-hint').textContent = '⚠ Indica un importe válido'; return; }
+  if (!targetDate) { document.getElementById('pf-hint').textContent = '⚠ Indica la fecha objetivo'; return; }
+  const base = {
+    name,
+    isin: document.getElementById('pf-isin').value.trim().toUpperCase() || null,
+    type: document.getElementById('pf-type').value,
+    action: document.getElementById('pf-action').value,
+    amount,
+    targetDate,
+    broker: document.getElementById('pf-broker').value,
+    notes: document.getElementById('pf-notes').value.trim(),
+    updatedAt: new Date().toISOString()
+  };
+  if (editingPlanId) {
+    const i = plannedInvestments.findIndex(x => x.id === editingPlanId);
+    if (i >= 0) plannedInvestments[i] = { ...plannedInvestments[i], ...base };
+    toast('✓ Planificada actualizada');
+  } else {
+    plannedInvestments.push({ id: genId(), createdAt: new Date().toISOString(), ...base });
+    toast('🗓️ Inversión planificada creada');
+  }
+  save();
+  closeModal('modal-plan-form');
+  renderPlanned();
+}
+
+/* ── Delete with confirmation dialog ── */
+function requestDeletePlan(id) {
+  const p = plannedInvestments.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('confirm-title').textContent = 'Eliminar planificada';
+  document.getElementById('confirm-msg').textContent = '"' + p.name + '" (' + fmt(p.amount || 0) + ', ' + (p.targetDate || 'sin fecha') + ') se eliminará sin pasar a la cartera. Esta acción no se puede deshacer.';
+  document.getElementById('confirm-yes').onclick = () => {
+    plannedInvestments = plannedInvestments.filter(x => x.id !== id);
+    save(); closeModal('modal-confirm'); renderPlanned();
+    toast('🗑️ Planificada eliminada');
+  };
+  document.getElementById('modal-confirm').classList.add('open');
+}
+
+/* ── Mark as done ── */
+function openMarkDone(id) {
+  const p = plannedInvestments.find(x => x.id === id);
+  if (!p) return;
+  markDoneCtx = { mode: 'plan', id };
+  document.getElementById('pd-summary').textContent =
+    (PLAN_ACTIONS[p.action]?.label || 'Operación') + ' · ' + p.name + ' · previsto ' + fmt(p.amount || 0) + ' el ' + (p.targetDate || '—');
+  document.getElementById('pd-amount').value = p.amount ?? '';
+  document.getElementById('pd-units').value = '';
+  document.getElementById('pd-price').value = '';
+  document.getElementById('pd-date').value = today();
+  document.getElementById('pd-hint').textContent = 'Ajusta importe/unidades finales si difieren del plan. Al confirmar se crea la transacción en tu cartera.';
+  document.getElementById('modal-plan-done').classList.add('open');
+}
+
+// Same flow for the recurring monthly pending transactions
+function openMarkDonePendingTx(txId) {
+  const t = txs.find(x => x.id === txId);
+  if (!t) return;
+  markDoneCtx = { mode: 'pendingTx', id: txId };
+  document.getElementById('pd-summary').textContent = 'Aportación mensual · ' + t.name + ' · prevista el ' + (t.date || '—');
+  document.getElementById('pd-amount').value = t.cost || '';
+  document.getElementById('pd-units').value = t.units || '';
+  document.getElementById('pd-price').value = t.avgPrice || '';
+  document.getElementById('pd-date').value = t.date || today();
+  document.getElementById('pd-hint').textContent = 'Confirma importe, unidades y fecha reales de la aportación.';
+  document.getElementById('modal-plan-done').classList.add('open');
+}
+
+function markDoneRecalc() {
+  const amount = parseFloat(document.getElementById('pd-amount').value);
+  const units = parseFloat(document.getElementById('pd-units').value);
+  const priceEl = document.getElementById('pd-price');
+  priceEl.value = (amount > 0 && units > 0) ? (amount / units).toFixed(4) : '';
+}
+
+function confirmMarkDone() {
+  if (!markDoneCtx) return;
+  const amount = parseFloat(document.getElementById('pd-amount').value) || 0;
+  const units = parseFloat(document.getElementById('pd-units').value) || 0;
+  const avgPrice = (amount > 0 && units > 0) ? amount / units : 0;
+  const execDate = document.getElementById('pd-date').value || today();
+
+  if (markDoneCtx.mode === 'pendingTx') {
+    const t = txs.find(x => x.id === markDoneCtx.id);
+    if (t) {
+      t.cost = amount; t.units = units; t.avgPrice = avgPrice;
+      if (avgPrice > 0) t.currentPrice = t.currentPrice || avgPrice;
+      t.date = execDate; t.pending = false;
+      t.updatedAt = new Date().toISOString();
+      save(); toast('✓ Aportación confirmada');
+    }
+  } else {
+    const p = plannedInvestments.find(x => x.id === markDoneCtx.id);
+    if (!p) return;
+    if (!(amount > 0) && p.action !== 'rebalance') {
+      document.getElementById('pd-hint').textContent = '⚠ Indica el importe final ejecutado';
+      return;
+    }
+    let txId = null;
+    if (amount > 0) {
+      // Inherit sector/issuer/TER from an existing position with the same ISIN or name
+      const ref = txs.find(t => (p.isin && t.isin === p.isin) || t.name === p.name);
+      const newTx = {
+        id: genId(),
+        isin: p.isin || ref?.isin || null,
+        name: p.name,
+        type: p.type || ref?.type || 'ETF',
+        broker: p.broker || ref?.broker || 'trade_republic',
+        txType: p.action === 'sell' ? 'sell' : 'buy',
+        contribType: 'ninguno',
+        cost: amount, units, avgPrice,
+        currentPrice: avgPrice || ref?.currentPrice || 0,
+        annualCost: ref?.annualCost || 0,
+        sector: ref?.sector || 'global',
+        issuer: ref?.issuer || 'na',
+        issuerCustom: ref?.issuerCustom || '',
+        date: execDate,
+        notes: ('🗓️ Planificada el ' + (p.targetDate || '—') + (p.notes ? ' · ' + p.notes : '')).slice(0, 200),
+        priceTicker: ref?.priceTicker || '',
+        pending: false, scheduledDay: null,
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
+      };
+      txs.push(newTx);
+      txId = newTx.id;
+    }
+    plannedHistory.push({
+      id: p.id, name: p.name, action: p.action,
+      amountPlanned: p.amount || 0, amountFinal: amount,
+      plannedDate: p.targetDate || null, executedDate: execDate,
+      txId, completedAt: new Date().toISOString()
+    });
+    plannedInvestments = plannedInvestments.filter(x => x.id !== p.id);
+    save();
+    toast(txId ? '✓ Ejecutada y movida a la cartera' : '✓ Marcada como hecha');
+  }
+  markDoneCtx = null;
+  closeModal('modal-plan-done');
+  renderPlanned();
+  renderPortfolio();
 }
 
 /* ===== FORM ===== */
@@ -3061,11 +3742,14 @@ async function doExport(format) {
 
   if (format === 'json') {
     content = JSON.stringify({
-      version: 3,
+      version: 4,
       exportDate: new Date().toISOString(),
       transactions: txs,
       planValues: planValues,
-      positionSettings: positionSettings
+      positionSettings: positionSettings,
+      planned: plannedInvestments,
+      plannedHistory: plannedHistory,
+      valueSnapshots: valueSnapshots
     }, null, 2);
     filename = 'portfolio-' + today() + '.json';
     type = 'application/json';
@@ -3166,7 +3850,10 @@ function doImport(event) {
       // Stash planValues and positionSettings if present in the file
       pendingImportExtra = {
         planValues: raw.planValues || null,
-        positionSettings: raw.positionSettings || null
+        positionSettings: raw.positionSettings || null,
+        planned: Array.isArray(raw.planned) ? raw.planned : null,
+        plannedHistory: Array.isArray(raw.plannedHistory) ? raw.plannedHistory : null,
+        valueSnapshots: raw.valueSnapshots || null
       };
       document.getElementById('import-info').textContent =
         'Archivo: ' + pendingImportData.length + ' transacciones · Actuales: ' + txs.length + ' transacciones';
@@ -3187,12 +3874,24 @@ function execImport(mode) {
     });
     if (pendingImportExtra?.planValues) Object.assign(planValues, pendingImportExtra.planValues);
     if (pendingImportExtra?.positionSettings) Object.assign(positionSettings, pendingImportExtra.positionSettings);
+    if (pendingImportExtra?.planned) {
+      const existingPlanIds = new Set(plannedInvestments.map(p => p.id));
+      pendingImportExtra.planned.forEach(p => { if (!existingPlanIds.has(p.id)) plannedInvestments.push(p); });
+    }
+    if (pendingImportExtra?.plannedHistory) {
+      const existingHistIds = new Set(plannedHistory.map(h => h.id));
+      pendingImportExtra.plannedHistory.forEach(h => { if (!existingHistIds.has(h.id)) plannedHistory.push(h); });
+    }
+    if (pendingImportExtra?.valueSnapshots) valueSnapshots = { ...pendingImportExtra.valueSnapshots, ...valueSnapshots };
     save();
     toast('✓ Añadidas ' + added + ' transacciones nuevas');
   } else {
     txs = pendingImportData;
     if (pendingImportExtra?.planValues) planValues = pendingImportExtra.planValues;
     if (pendingImportExtra?.positionSettings) positionSettings = pendingImportExtra.positionSettings;
+    if (pendingImportExtra?.planned) plannedInvestments = pendingImportExtra.planned;
+    if (pendingImportExtra?.plannedHistory) plannedHistory = pendingImportExtra.plannedHistory;
+    if (pendingImportExtra?.valueSnapshots) valueSnapshots = pendingImportExtra.valueSnapshots;
     save();
     toast('✓ Reemplazadas con ' + txs.length + ' transacciones');
   }
@@ -3243,7 +3942,8 @@ function clearAllData() {
   if (clearPending) {
     clearTimeout(clearTimer);
     clearPending = false;
-    txs = []; save();
+    txs = []; plannedInvestments = []; plannedHistory = []; valueSnapshots = {};
+    save();
     toast('🗑️ Borrado');
     renderPortfolio();
     const btn = document.getElementById('btn-clear-all');
@@ -3661,6 +4361,7 @@ async function fetchAllPrices() {
       });
     });
     save();
+    recordSnapshot();
     renderPortfolio();
     if (document.getElementById('page-table')?.classList.contains('active')) renderTable();
   }
