@@ -436,6 +436,14 @@ details.plan-history[open] > summary::before { content:'▾ '; }
 }
 .info-box b { color:var(--text); }
 .info-box .up { color:#34d399; } .info-box .down { color:#f87171; }
+
+/* dd/mm/yyyy date fields (replace native date inputs) */
+.date-wrap { position: relative; display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; }
+.date-wrap > input.dmy-input { flex: 1; min-width: 0; }
+.date-wrap > input.dmy-input.invalid { border-color: var(--red, #ef4444) !important; }
+.date-wrap > .dmy-native { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.date-wrap > .dmy-btn { flex-shrink: 0; background: transparent; border: none; cursor: pointer; font-size: 14px; padding: 2px 4px; line-height: 1; opacity: 0.75; }
+.date-wrap > .dmy-btn:hover { opacity: 1; }
 </style>
 </head>
 <body>
@@ -1212,6 +1220,28 @@ let planValues = {}; // { [positionKey]: { value: number, date: string, note: st
 
 /* ===== HELPERS ===== */
 const today = () => new Date().toISOString().slice(0, 10);
+// ── Date display helpers: data stays ISO (YYYY-MM-DD) internally, UI shows dd/mm/yyyy ──
+const fmtDate = iso => {
+  if (!iso) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso));
+  return m ? m[3] + '/' + m[2] + '/' + m[1] : String(iso);
+};
+const fmtMonth = ym => {
+  const m = /^(\d{4})-(\d{2})/.exec(String(ym || ''));
+  return m ? m[2] + '/' + m[1] : String(ym || '');
+};
+// Accepts dd/mm/yyyy (also d/m/yy, dd-mm-yyyy, dd.mm.yyyy) or ISO; returns ISO or '' if invalid
+const parseDate = str => {
+  str = String(str || '').trim();
+  if (!str) return '';
+  let y, mo, d, m;
+  if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(str))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = /^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/.exec(str))) { d = +m[1]; mo = +m[2]; y = +m[3]; if (y < 100) y += 2000; }
+  else return '';
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return '';
+  return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+};
 const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const fmt = n => new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(n);
 const fmtN = n => new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 4 }).format(n);
@@ -2432,7 +2462,7 @@ function renderAnalysis() {
   html += '<div class="chart-card">';
   if (series.length >= 2) {
     html += buildAreaChartSVG(series);
-    html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:6px"><span>' + series[0].m + '</span><span>' + series[series.length - 1].m + '</span></div>';
+    html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text3);margin-top:6px"><span>' + fmtMonth(series[0].m) + '</span><span>' + fmtMonth(series[series.length - 1].m) + '</span></div>';
   } else {
     html += '<div class="area-chart-empty">Necesitas al menos 2 meses de historial para ver la evolución</div>';
   }
@@ -2594,7 +2624,7 @@ async function runBenchmarkCompare() {
       '<span>Tu cartera: <b class="' + cls(portRet) + '">' + sign(portRet) + '</b></span>' +
       '<span>' + esc(ticker) + ': <b class="' + cls(benchRet) + '">' + sign(benchRet) + '</b></span>' +
       '<span>Diferencia: <b class="' + cls(diff) + '">' + sign(diff) + '</b></span>' +
-      '</div><div style="font-size:10px;color:var(--text3);margin-top:4px">Periodo: ' + startDate + ' → hoy · retorno de cartera ajustado por aportaciones (TWR aprox.)</div>';
+      '</div><div style="font-size:10px;color:var(--text3);margin-top:4px">Periodo: ' + fmtDate(startDate) + ' → hoy · retorno de cartera ajustado por aportaciones (TWR aprox.)</div>';
   } catch (err) {
     out.innerHTML = '<span style="color:var(--red);font-size:12px">Error: ' + esc(err.message || 'sin conexión') + '</span>';
   }
@@ -2744,7 +2774,7 @@ function renderPlanned() {
         '<div style="min-width:0">' +
           '<div class="plan-name">' + esc(p.name) + ' <span class="plan-badge ' + act.badge + '">' + act.label.toUpperCase() + '</span>' + recBadge + statusBadge + '</div>' +
           '<div class="plan-meta">' +
-            '<span>📅 ' + (p.targetDate || 'sin fecha') + '</span>' +
+            '<span>📅 ' + (fmtDate(p.targetDate) || 'sin fecha') + '</span>' +
             (p.isin ? '<span class="mono">' + esc(p.isin) + '</span>' : '') +
             '<span>' + getBroker(p.broker).label + '</span>' +
             (p.units ? '<span>' + p.units + ' uds' + (p.price ? ' @ ' + fmtN(p.price) + '€' : '') + '</span>' : (p.price ? '<span>@ ' + fmtN(p.price) + '€</span>' : '')) +
@@ -2773,7 +2803,7 @@ function renderPlanned() {
         '<div style="min-width:0">' +
           '<div class="plan-name">' + esc(t.name) + ' <span class="plan-badge action-buy">MENSUAL</span>' +
           (od > 0 ? '<span class="plan-badge overdue">VENCIDA · ' + od + 'd</span>' : '<span class="plan-badge pending">PENDIENTE</span>') + '</div>' +
-          '<div class="plan-meta"><span>📅 ' + (t.date || '—') + '</span><span>' + getBroker(t.broker).label + '</span></div>' +
+          '<div class="plan-meta"><span>📅 ' + (fmtDate(t.date) || '—') + '</span><span>' + getBroker(t.broker).label + '</span></div>' +
         '</div>' +
         '<div class="plan-actions">' +
           '<div class="plan-amount">' + (t.cost ? fmt(t.cost) : '—') + '</div>' +
@@ -2796,7 +2826,7 @@ function renderPlanned() {
         ' · <span style="color:#34d399">' + (-delay) + 'd antes</span>';
       html += '<div class="plan-hist-row">' +
         '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(h.name) + ' · ' + (PLAN_ACTIONS[h.action]?.label || h.action) + '</span>' +
-        '<span style="flex-shrink:0">' + fmt(h.amountFinal || 0) + ' · plan ' + (h.plannedDate || '—') + ' → ejec. ' + (h.executedDate || '—') + delayTxt + '</span>' +
+        '<span style="flex-shrink:0">' + fmt(h.amountFinal || 0) + ' · plan ' + (fmtDate(h.plannedDate) || '—') + ' → ejec. ' + (fmtDate(h.executedDate) || '—') + delayTxt + '</span>' +
       '</div>';
     });
     html += '</div></details>';
@@ -2884,7 +2914,7 @@ function requestDeletePlan(id) {
   const p = plannedInvestments.find(x => x.id === id);
   if (!p) return;
   document.getElementById('confirm-title').textContent = 'Eliminar planificada';
-  document.getElementById('confirm-msg').textContent = '"' + p.name + '" (' + fmt(p.amount || 0) + ', ' + (p.targetDate || 'sin fecha') + ') se eliminará sin pasar a la cartera. Esta acción no se puede deshacer.';
+  document.getElementById('confirm-msg').textContent = '"' + p.name + '" (' + fmt(p.amount || 0) + ', ' + (fmtDate(p.targetDate) || 'sin fecha') + ') se eliminará sin pasar a la cartera. Esta acción no se puede deshacer.';
   document.getElementById('confirm-yes').onclick = () => {
     plannedInvestments = plannedInvestments.filter(x => x.id !== id);
     save(); closeModal('modal-confirm'); renderPlanned();
@@ -2899,7 +2929,7 @@ function openMarkDone(id) {
   if (!p) return;
   markDoneCtx = { mode: 'plan', id };
   document.getElementById('pd-summary').textContent =
-    (PLAN_ACTIONS[p.action]?.label || 'Operación') + ' · ' + p.name + ' · previsto ' + fmt(p.amount || 0) + ' el ' + (p.targetDate || '—') +
+    (PLAN_ACTIONS[p.action]?.label || 'Operación') + ' · ' + p.name + ' · previsto ' + fmt(p.amount || 0) + ' el ' + (fmtDate(p.targetDate) || '—') +
     (p.recurrence && PLAN_RECURRENCES[p.recurrence] ? ' · ↻ ' + PLAN_RECURRENCES[p.recurrence].label : '');
   document.getElementById('pd-amount').value = p.amount ?? '';
   document.getElementById('pd-units').value = p.units ?? '';
@@ -2916,7 +2946,7 @@ function openMarkDonePendingTx(txId) {
   const t = txs.find(x => x.id === txId);
   if (!t) return;
   markDoneCtx = { mode: 'pendingTx', id: txId };
-  document.getElementById('pd-summary').textContent = 'Aportación mensual · ' + t.name + ' · prevista el ' + (t.date || '—');
+  document.getElementById('pd-summary').textContent = 'Aportación mensual · ' + t.name + ' · prevista el ' + (fmtDate(t.date) || '—');
   document.getElementById('pd-amount').value = t.cost || '';
   document.getElementById('pd-units').value = t.units || '';
   document.getElementById('pd-price').value = t.avgPrice || '';
@@ -2970,7 +3000,7 @@ function confirmMarkDone() {
         issuer: ref?.issuer || 'na',
         issuerCustom: ref?.issuerCustom || '',
         date: execDate,
-        notes: ('🗓️ Planificada el ' + (p.targetDate || '—') + (p.notes ? ' · ' + p.notes : '')).slice(0, 200),
+        notes: ('🗓️ Planificada el ' + (fmtDate(p.targetDate) || '—') + (p.notes ? ' · ' + p.notes : '')).slice(0, 200),
         priceTicker: ref?.priceTicker || '',
         pending: false, scheduledDay: null,
         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
@@ -3100,7 +3130,7 @@ function renderForm(prefill, skipReset) {
     html += '</div>';
     if (f.scheduledDay) {
       const nextDate = scheduledDayToDate(f.scheduledDay);
-      html += '<div style="font-size:11px;color:var(--accent2);margin:-4px 0 10px 0">📅 Próxima ejecución: <strong>' + nextDate + '</strong></div>';
+      html += '<div style="font-size:11px;color:var(--accent2);margin:-4px 0 10px 0">📅 Próxima ejecución: <strong>' + fmtDate(nextDate) + '</strong></div>';
     }
   }
 
@@ -3398,7 +3428,7 @@ function showDetail(isinOrId) {
         : '<span style="font-size:10px;color:var(--text3)">Añadir como tx aparte</span>') +
     '</div>';
     html += '<div class="card"><span class="card-l">Total aportado</span><span class="card-v sm">' + fmt(totalInvested) + '</span></div>';
-    const pvDate = pv ? ' <span style="font-size:9px;color:var(--text3)">· ' + pv.date + '</span>' : '';
+    const pvDate = pv ? ' <span style="font-size:9px;color:var(--text3)">· ' + fmtDate(pv.date) + '</span>' : '';
     html += '<div class="card" style="border-left-color:var(--accent)"><span class="card-l">Gesamtwert' + pvDate + '</span>' +
       (pv
         ? '<span class="card-v sm">' + fmt(pv.value) + '</span>' + (pv.note ? '<span style="font-size:10px;color:var(--text3);display:block">' + esc(pv.note) + '</span>' : '')
@@ -3470,7 +3500,7 @@ function showDetail(isinOrId) {
       '<div class="tx-left">' +
         '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:3px">' +
           '<span class="tx-type-tag ' + tx.txType + '">' + (isSell ? 'Venta' : 'Compra') + '</span>' +
-          '<span style="font-size:11px;color:var(--text3)">' + tx.date + '</span>' +
+          '<span style="font-size:11px;color:var(--text3)">' + fmtDate(tx.date) + '</span>' +
           '<span class="badge ' + bc + '">' + contrib.label + '</span>' +
           pendingBadge +
         '</div>' +
@@ -3923,7 +3953,7 @@ async function doExport(format) {
         t.units ? t.units.toFixed(6) : '', t.avgPrice || '', t.cost.toFixed(2),
         t.currentPrice || '', val.toFixed(2), pnl.toFixed(2),
         t.annualCost || '',
-        t.date, '"' + (t.notes || '') + '"'
+        fmtDate(t.date), '"' + (t.notes || '') + '"'
       ].join(',');
     });
     content = h + '\n' + rows.join('\n');
@@ -3962,7 +3992,7 @@ function normalizeTx(t) {
     sector: t.sector || 'global',
     issuer: t.issuer || 'na',
     issuerCustom: t.issuerCustom || '',
-    date: t.date || today(),
+    date: parseDate(t.date) || today(),
     notes: t.notes || '',
     priceTicker: t.priceTicker || '',
     scheduledDay: t.scheduledDay || null,
@@ -4532,6 +4562,103 @@ async function fetchAllPrices() {
 }
 
 init();
+</script>
+<script>
+/* ===== dd/mm/yyyy DATE FIELDS =====
+   Every <input type="date"> is turned into a text field showing dd/mm/yyyy,
+   with a 📅 button that still opens the native calendar.
+   The element's .value keeps returning / accepting ISO (YYYY-MM-DD),
+   so the rest of the app (storage, sorting, calculations) is unchanged. */
+(function () {
+  const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  const nativeGet = el => desc.get.call(el);
+  const nativeSet = (el, v) => desc.set.call(el, v);
+
+  function enhance(el) {
+    if (el.dataset.dmy || el.dataset.dmyNative) return;
+    el.dataset.dmy = '1';
+    const initial = parseDate(nativeGet(el) || el.getAttribute('value') || '');
+    el.type = 'text';
+    el.classList.add('dmy-input');
+    el.placeholder = 'dd/mm/aaaa';
+    el.maxLength = 10;
+    el.inputMode = 'numeric';
+    el.autocomplete = 'off';
+
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() { return parseDate(nativeGet(el)); },
+      set(v) { nativeSet(el, fmtDate(parseDate(v)) || ''); el.classList.remove('invalid'); el.dataset.last = parseDate(v); }
+    });
+    el.value = initial;
+
+    // Wrapper + calendar button + hidden native picker
+    const wrap = document.createElement('span');
+    wrap.className = 'date-wrap';
+    el.parentNode.insertBefore(wrap, el);
+    wrap.appendChild(el);
+    const native = document.createElement('input');
+    native.type = 'date'; native.className = 'dmy-native'; native.tabIndex = -1;
+    native.dataset.dmyNative = '1'; native.setAttribute('aria-hidden', 'true');
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'dmy-btn'; btn.textContent = '📅';
+    btn.setAttribute('aria-label', 'Abrir calendario');
+    wrap.appendChild(btn); wrap.appendChild(native);
+
+    btn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      native.value = el.value || today();
+      try { native.showPicker(); } catch (_) { native.focus(); native.click(); }
+    });
+    native.addEventListener('change', e => {
+      e.stopPropagation();
+      if (!native.value) return;
+      el.value = native.value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    native.addEventListener('input', e => e.stopPropagation());
+
+    // Auto-insert slashes while typing digits
+    el.addEventListener('input', e => {
+      if (e.inputType && e.inputType.startsWith('delete')) return;
+      const raw = nativeGet(el);
+      if (/[^\d\/]/.test(raw)) return;
+      const digits = raw.replace(/\D/g, '').slice(0, 8);
+      let out = digits;
+      if (digits.length > 4) out = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+      else if (digits.length > 2) out = digits.slice(0, 2) + '/' + digits.slice(2);
+      if (out !== raw && raw.length >= out.length - 1) nativeSet(el, out);
+      el.classList.remove('invalid');
+    });
+    // Invalid text: restore the last valid date and don't let the app save garbage
+    el.addEventListener('change', e => {
+      const txt = nativeGet(el).trim();
+      if (txt && !parseDate(txt)) {
+        e.stopImmediatePropagation(); e.stopPropagation();
+        el.classList.add('invalid');
+        if (typeof toast === 'function') toast('Fecha inválida — usa dd/mm/aaaa');
+        const last = el.dataset.last || '';
+        setTimeout(() => { el.value = last; }, 1200);
+        return;
+      }
+      if (txt) { const iso = parseDate(txt); nativeSet(el, fmtDate(iso)); el.dataset.last = iso; }
+    });
+    el.addEventListener('blur', () => {
+      const iso = parseDate(nativeGet(el));
+      if (iso) nativeSet(el, fmtDate(iso));
+    });
+  }
+
+  function scan(root) {
+    if (root.matches && root.matches('input[type="date"]')) enhance(root);
+    if (root.querySelectorAll) root.querySelectorAll('input[type="date"]').forEach(enhance);
+  }
+  scan(document);
+  new MutationObserver(muts => {
+    for (const m of muts) m.addedNodes.forEach(n => { if (n.nodeType === 1) scan(n); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
