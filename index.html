@@ -416,6 +416,10 @@ select.cell-input { appearance: auto; }
 .plan-btn.del  { color:var(--red); border-color:rgba(239,68,68,0.3); }
 .plan-hist-row { display:flex; justify-content:space-between; gap:8px; font-size:11px; color:var(--text2); padding:7px 0; border-bottom:1px solid var(--border); }
 .plan-hist-row:last-child { border-bottom:none; }
+.plan-link { background:none; border:none; padding:0; color:var(--accent2, #60a5fa); font-size:11px; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:2px; font-family:inherit; }
+.plan-link:hover { opacity:0.8; }
+.plan-link.muted { color:var(--text3); text-decoration:none; cursor:default; font-weight:400; }
+.plan-hist-row .plan-link { margin-left:6px; }
 .kpi-chip { display:inline-block; font-size:10px; font-weight:700; padding:1px 6px; border-radius:4px; margin-right:4px; }
 .kpi-chip.up   { background:var(--green-bg); color:#34d399; }
 .kpi-chip.down { background:var(--red-bg); color:#f87171; }
@@ -1390,6 +1394,7 @@ function toggleSchedulePlan(isinOrId) {
 
 /* ===== NAVIGATION ===== */
 function goTo(page) {
+  if (page !== 'table' && typeof drillFromPlan !== 'undefined') drillFromPlan = false;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + page).classList.add('active');
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -1805,6 +1810,7 @@ function openTableDrilldown(key) {
 
 function closeTableDrilldown() {
   tableDrillKey = null;
+  drillFromPlan = false;
   renderTable();
 }
 
@@ -1831,6 +1837,7 @@ function renderPositionDrilldown(key) {
     `${group.txs.length} transacción${group.txs.length !== 1 ? 'es' : ''} de ${group.name}`;
 
   document.getElementById('drill-toolbar').innerHTML = `
+    ${drillFromPlan ? '<button class="filt-reset" onclick="backToPlan()" style="border-color:var(--accent);color:var(--accent2, #60a5fa)">← Volver al Plan</button>' : ''}
     <button class="filt-reset" onclick="closeTableDrilldown()">← Todas las posiciones</button>
     <button class="filt-reset" onclick="addTxToPosition('${escAttr(key)}')">+ Nueva transacción</button>
     <button class="filt-reset" onclick="duplicateGroupAsTemplate('${escAttr(key)}')">📋 Duplicar posición</button>
@@ -2716,11 +2723,12 @@ function updatePlanNavBadge() {
   badge.style.display = overdue ? 'block' : 'none';
 }
 
-function plannedSummary() {
+function plannedSummary(list) {
+  list = list || plannedInvestments;
   const now = new Date(today());
   const inDays = d => Math.ceil((new Date(d) - now) / 86400000);
-  const sum = { count: plannedInvestments.length, total: 0, d30: 0, d60: 0, d90: 0, overdue: 0, overdueAmt: 0 };
-  plannedInvestments.forEach(p => {
+  const sum = { count: list.length, total: 0, d30: 0, d60: 0, d90: 0, overdue: 0, overdueAmt: 0 };
+  list.forEach(p => {
     const amt = p.amount || 0;
     sum.total += amt;
     const d = p.targetDate ? inDays(p.targetDate) : 9999;
@@ -2732,11 +2740,58 @@ function plannedSummary() {
   return sum;
 }
 
+/* ── Plan tab: broker filter + links to the table drilldown ── */
+let planBrokerFilter = 'all';
+let drillFromPlan = false;
+
+function setPlanBrokerFilter(bid) {
+  planBrokerFilter = bid;
+  renderPlanned();
+}
+
+// Finds the table key (ISIN, or tx id for positions without ISIN) of an existing position
+function findPositionKey(isin, name) {
+  if (isin) {
+    const t = txs.find(x => x.isin && x.isin.toUpperCase() === String(isin).trim().toUpperCase());
+    if (t) return t.isin;
+  }
+  if (name) {
+    const n = String(name).trim().toLowerCase();
+    const t = txs.find(x => (x.name || '').trim().toLowerCase() === n);
+    if (t) return t.isin || t.id;
+  }
+  return null;
+}
+
+function positionLinkHtml(key) {
+  if (!key) return '<span class="plan-link muted" title="Aún no hay transacciones de esta posición">sin transacciones aún</span>';
+  const count = txs.filter(t => (t.isin || t.id) === key).length;
+  return '<button class="plan-link" onclick="openPositionFromPlan(\'' + escAttr(key).replace(/'/g, "\\'") + '\')" title="Ver y editar las transacciones en la Tabla">📊 Ver transacciones (' + count + ')</button>';
+}
+
+function openPositionFromPlan(key) {
+  tableDrillKey = key;
+  drillFromPlan = true;
+  goTo('table');
+  window.scrollTo(0, 0);
+}
+
+function backToPlan() {
+  tableDrillKey = null;
+  drillFromPlan = false;
+  goTo('planned');
+}
+
 function renderPlanned() {
   const el = document.getElementById('planned-content');
-  const sum = plannedSummary();
+  const pf = planBrokerFilter;
+  const brokerOk = b => pf === 'all' || b === pf;
+  const histBroker = h => h.broker || (txs.find(t => t.id === h.txId) || {}).broker;
+  const planList = plannedInvestments.filter(p => brokerOk(p.broker));
+  const sum = plannedSummary(planList);
   document.getElementById('planned-subtitle').textContent =
-    sum.count ? sum.count + ' pendiente' + (sum.count !== 1 ? 's' : '') + ' · ' + fmt(sum.total) + ' comprometidos' : 'Inversiones previstas, aún no ejecutadas';
+    (sum.count ? sum.count + ' pendiente' + (sum.count !== 1 ? 's' : '') + ' · ' + fmt(sum.total) + ' comprometidos' : 'Inversiones previstas, aún no ejecutadas') +
+    (pf !== 'all' ? ' · ' + getBroker(pf).label : '');
 
   let html = '';
   html += '<div style="display:flex;align-items:center;gap:4px;margin-bottom:8px"><span style="font-size:11px;color:var(--text3)">¿Cómo funciona esta pestaña?</span>' + infoBtn('i-plan') + '</div>';
@@ -2745,6 +2800,23 @@ function renderPlanned() {
     '<b>✓ Hecha</b>: confirmas importe, unidades, precio y fecha reales → se crea la transacción en tu cartera y la planificada pasa al historial (donde se compara fecha prevista vs. real).<br>' +
     '<b>Periodicidad</b>: si al crearla eliges semanal/mensual/trimestral…, al marcarla como hecha se genera automáticamente la siguiente con la fecha ya avanzada. Ideal para aportaciones periódicas que quieres confirmar a mano.<br>' +
     '<b>Aportaciones mensuales pendientes</b> (si aparecen abajo): son las que genera tu programación automática antigua desde la ficha de cada posición — se confirman aquí con el mismo flujo.');
+  // Broker filter (only brokers that appear in the plan, pendings or history)
+  const planBrokers = [...new Set([
+    ...plannedInvestments.map(p => p.broker),
+    ...txs.filter(t => t.pending).map(t => t.broker),
+    ...plannedHistory.map(histBroker)
+  ].filter(Boolean))];
+  if (pf !== 'all' && !planBrokers.includes(pf)) planBrokers.push(pf);
+  if (planBrokers.length) {
+    html += '<div class="filts">' +
+      '<button class="filt' + (pf === 'all' ? ' on' : '') + '" style="' + (pf === 'all' ? 'background:var(--accent);color:#fff' : '') + '" onclick="setPlanBrokerFilter(\'all\')">Todos</button>';
+    planBrokers.forEach(bid => {
+      const b = getBroker(bid), on = pf === bid;
+      html += '<button class="filt' + (on ? ' on' : '') + '" style="' + (on ? 'background:' + b.color + ';color:#fff' : '') + '" onclick="setPlanBrokerFilter(\'' + bid + '\')">' + esc(b.label) + '</button>';
+    });
+    html += '</div>';
+  }
+
   // Summary strip
   html += '<div class="plan-summary">' +
     '<div class="plan-sum-card"><div class="plan-sum-label">Pendientes</div><div class="plan-sum-val">' + sum.count + '</div><div class="plan-sum-sub">' + fmt(sum.total) + ' total</div></div>' +
@@ -2754,8 +2826,10 @@ function renderPlanned() {
     '</div>';
 
   // Pending list
-  const sorted = [...plannedInvestments].sort((a, b) => (a.targetDate || '9999').localeCompare(b.targetDate || '9999'));
-  if (!sorted.length) {
+  const sorted = [...planList].sort((a, b) => (a.targetDate || '9999').localeCompare(b.targetDate || '9999'));
+  if (!sorted.length && pf !== 'all') {
+    html += '<div class="empty"><p style="font-size:12px;color:var(--text3)">Nada planificado en ' + esc(getBroker(pf).label) + '</p></div>';
+  } else if (!sorted.length) {
     html += '<div class="empty"><div style="font-size:36px;margin-bottom:8px">🗓️</div>' +
       '<p style="color:#f1f5f9;font-weight:600">Nada planificado todavía</p>' +
       '<p style="font-size:12px;color:var(--text3);margin-top:4px">Crea una inversión planificada y márcala como hecha cuando la ejecutes</p></div>';
@@ -2780,6 +2854,7 @@ function renderPlanned() {
             (p.units ? '<span>' + p.units + ' uds' + (p.price ? ' @ ' + fmtN(p.price) + '€' : '') + '</span>' : (p.price ? '<span>@ ' + fmtN(p.price) + '€</span>' : '')) +
           '</div>' +
           (p.notes ? '<div class="plan-notes">' + esc(p.notes) + '</div>' : '') +
+          '<div class="plan-meta">' + positionLinkHtml(findPositionKey(p.isin, p.name)) + '</div>' +
         '</div>' +
         '<div class="plan-actions">' +
           '<div class="plan-amount">' + fmt(p.amount || 0) + '</div>' +
@@ -2794,7 +2869,7 @@ function renderPlanned() {
   }
 
   // Recurring monthly pendings (generated by the existing auto-scheduler) — surfaced here too
-  const pendingTxs = txs.filter(t => t.pending).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const pendingTxs = txs.filter(t => t.pending && brokerOk(t.broker)).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   if (pendingTxs.length) {
     html += '<div class="an-section-title" style="margin-top:18px">Aportaciones mensuales pendientes <span class="an-hint">generadas por tus planes recurrentes</span></div>';
     pendingTxs.forEach(t => {
@@ -2803,7 +2878,8 @@ function renderPlanned() {
         '<div style="min-width:0">' +
           '<div class="plan-name">' + esc(t.name) + ' <span class="plan-badge action-buy">MENSUAL</span>' +
           (od > 0 ? '<span class="plan-badge overdue">VENCIDA · ' + od + 'd</span>' : '<span class="plan-badge pending">PENDIENTE</span>') + '</div>' +
-          '<div class="plan-meta"><span>📅 ' + (fmtDate(t.date) || '—') + '</span><span>' + getBroker(t.broker).label + '</span></div>' +
+          '<div class="plan-meta"><span>📅 ' + (fmtDate(t.date) || '—') + '</span><span>' + getBroker(t.broker).label + '</span>' + (t.isin ? '<span class="mono">' + esc(t.isin) + '</span>' : '') + '</div>' +
+          '<div class="plan-meta">' + positionLinkHtml(t.isin || t.id) + '</div>' +
         '</div>' +
         '<div class="plan-actions">' +
           '<div class="plan-amount">' + (t.cost ? fmt(t.cost) : '—') + '</div>' +
@@ -2814,9 +2890,10 @@ function renderPlanned() {
   }
 
   // History log
-  if (plannedHistory.length) {
-    const rows = [...plannedHistory].sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || '')).slice(0, 30);
-    html += '<details class="plan-history" style="margin-top:16px"><summary>Historial de planificadas completadas (' + plannedHistory.length + ')</summary><div class="chart-card">';
+  const histList = plannedHistory.filter(h => brokerOk(histBroker(h)));
+  if (histList.length) {
+    const rows = [...histList].sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || '')).slice(0, 30);
+    html += '<details class="plan-history" style="margin-top:16px"><summary>Historial de planificadas completadas (' + histList.length + ')</summary><div class="chart-card">';
     rows.forEach(h => {
       const delay = h.plannedDate && h.executedDate
         ? Math.round((new Date(h.executedDate) - new Date(h.plannedDate)) / 86400000) : null;
@@ -2826,7 +2903,8 @@ function renderPlanned() {
         ' · <span style="color:#34d399">' + (-delay) + 'd antes</span>';
       html += '<div class="plan-hist-row">' +
         '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(h.name) + ' · ' + (PLAN_ACTIONS[h.action]?.label || h.action) + '</span>' +
-        '<span style="flex-shrink:0">' + fmt(h.amountFinal || 0) + ' · plan ' + (fmtDate(h.plannedDate) || '—') + ' → ejec. ' + (fmtDate(h.executedDate) || '—') + delayTxt + '</span>' +
+        '<span style="flex-shrink:0">' + fmt(h.amountFinal || 0) + ' · plan ' + (fmtDate(h.plannedDate) || '—') + ' → ejec. ' + (fmtDate(h.executedDate) || '—') + delayTxt +
+          (() => { const tx = txs.find(t => t.id === h.txId); const k = tx ? (tx.isin || tx.id) : findPositionKey(h.isin, h.name); return k ? ' <button class="plan-link" onclick="openPositionFromPlan(\'' + escAttr(k).replace(/'/g, "\\'") + '\')" title="Ver transacciones">📊</button>' : ''; })() + '</span>' +
       '</div>';
     });
     html += '</div></details>';
