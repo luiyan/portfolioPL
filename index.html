@@ -42,6 +42,7 @@ body {
 }
 .nav-btn.active { color: var(--accent2); }
 .nav-btn svg { width: 20px; height: 20px; }
+.nav-btn { min-width: 0; }
 
 /* PAGES */
 .page { display: none; padding: 16px; max-width: 640px; margin: 0 auto; }
@@ -218,8 +219,8 @@ select.form-input { appearance: auto; }
 /* PRICE UPDATE MODAL */
 .price-modal-body { max-height: 55vh; overflow-y: auto; margin: 12px 0; }
 .price-row {
-  display: grid; grid-template-columns: 20px 1fr auto 80px 22px;
-  align-items: center; gap: 8px;
+  display: grid; grid-template-columns: 20px 1fr auto 96px;
+  align-items: center; gap: 4px 8px;
   padding: 8px 0; border-bottom: 1px solid var(--border);
 }
 .price-row:last-child { border-bottom: none; }
@@ -235,10 +236,47 @@ select.form-input { appearance: auto; }
 .price-status { font-size: 14px; text-align: center; }
 .price-hint { font-size: 10px; color: var(--text3); margin-bottom: 10px; line-height: 1.5; }
 .price-header-row {
-  display: grid; grid-template-columns: 20px 1fr auto 80px 22px;
+  display: grid; grid-template-columns: 20px 1fr auto 96px;
   gap: 8px; padding: 0 0 6px 0;
   border-bottom: 2px solid var(--border2); margin-bottom: 4px;
 }
+.price-row-res { grid-column: 2 / -1; font-size: 10px; color: var(--text3); }
+.price-row-res:empty { display: none; }
+.price-section { font-size: 10px; font-weight: 700; color: var(--accent2); text-transform: uppercase; letter-spacing: 0.5px; padding: 12px 0 4px; border-bottom: 1px solid var(--border2); }
+.price-ticker-inp:disabled { opacity: 0.6; }
+.price-pill {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(70px + var(--safe-bottom)); z-index: 95;
+  background: var(--bg3); border: 1px solid var(--accent); color: var(--text);
+  border-radius: 999px; padding: 8px 16px; font-size: 12px; font-weight: 700; font-family: inherit;
+  display: none; align-items: center; gap: 8px; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.45); overflow: hidden; white-space: nowrap; max-width: 92vw;
+}
+.price-pill.show { display: flex; }
+.price-pill .bar { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent2); transition: width 0.3s; }
+.price-pill .spin { display: inline-block; animation: pillspin 1s linear infinite; }
+@keyframes pillspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .price-pill .spin { animation: none; } }
+
+/* RADAR (watchlist) */
+.watch-card {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px 14px; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 10px;
+}
+.watch-card.zone { border-color: rgba(16,185,129,0.55); background: var(--green-bg); }
+.watch-card .mono { font-family: 'SF Mono', monospace; color: var(--accent2); }
+.w-chg { font-size: 11px; font-weight: 700; margin-top: 1px; white-space: nowrap; color: var(--text2); }
+.w-chg.up { color: var(--green); } .w-chg.down { color: var(--red); }
+.w-range { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 10px; color: var(--text3); max-width: 340px; }
+.w-range-bar { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--border2); }
+.w-range-bar i { position: absolute; top: -3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent2); border: 2px solid var(--bg2); }
+.w-range-bar b { position: absolute; top: -4px; width: 2px; height: 12px; margin-left: -1px; background: #fbbf24; }
+.w-range-cap { font-size: 10px; color: var(--text3); margin-top: 3px; }
+@media (max-width: 520px) { .watch-card { flex-direction: column; } .watch-card .plan-actions { flex-direction: row; justify-content: space-between; align-items: flex-end; } .watch-card .plan-actions > div:first-child { text-align: left !important; } }
+.proxy-steps { font-size: 12px; color: var(--text2); line-height: 1.7; padding-left: 18px; margin: 8px 0 10px; }
+.proxy-steps code { color: var(--accent2); font-size: 11px; }
+#worker-code { display: none; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 10px; line-height: 1.5; color: var(--text2); overflow: auto; max-height: 240px; margin-top: 8px; white-space: pre; }
+
 .price-header-row span { font-size: 9px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
 
 /* SPREADSHEET / TABLE VIEW */
@@ -498,6 +536,74 @@ details.plan-history[open] > summary::before { content:'▾ '; }
   <div id="planned-content"></div>
 </div>
 
+<!-- RADAR (WATCHLIST) PAGE -->
+<div class="page" id="page-watch">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px;gap:8px">
+    <h1>Radar</h1>
+    <div style="display:flex;gap:6px">
+      <button onclick="openPriceUpdate()" style="background:var(--bg3);border:1px solid var(--border2);color:var(--text2);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer">🔄 Precios</button>
+      <button onclick="openWatchForm()" style="background:var(--accent);border:none;color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer">＋ Añadir</button>
+    </div>
+  </div>
+  <p class="subtitle" id="watch-subtitle">Activos que te interesan para el futuro</p>
+  <div id="watch-content"></div>
+</div>
+
+<!-- MODAL: Radar form (create / edit) -->
+<div class="modal-overlay" id="modal-watch-form">
+  <div class="modal" style="max-width:440px;width:95vw">
+    <h3 id="watch-form-title">Añadir al radar</h3>
+    <div class="form-group">
+      <label class="form-label" for="wf-name">Activo / nombre</label>
+      <input class="form-input" id="wf-name" placeholder="Vanguard FTSE All-World" maxlength="80">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="wf-isin">ISIN <span style="color:var(--text3)">(opcional)</span></label>
+        <input class="form-input mono" id="wf-isin" placeholder="IE00BK5BQT80" maxlength="12" style="text-transform:uppercase">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="wf-type">Tipo de activo</label>
+        <select class="form-input" id="wf-type"></select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="wf-ticker">Ticker de Yahoo Finance <span style="color:var(--text3)">(para el precio)</span></label>
+      <div style="display:flex;gap:6px">
+        <input class="form-input" id="wf-ticker" placeholder="VWCE.DE · AAPL · bitcoin" maxlength="24" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-family:'SF Mono',monospace">
+        <button class="btn btn-secondary" id="wf-lookup" onclick="watchFormLookup()" style="width:auto;white-space:nowrap;padding:0 12px;margin:0" title="Buscar el ticker a partir del ISIN">🔍 Por ISIN</button>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="wf-target">Precio objetivo (€) <span style="color:var(--text3)">(opcional)</span></label>
+        <input class="form-input" id="wf-target" type="number" step="0.0001" min="0" placeholder="Comprar por debajo de…">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="wf-priority">Prioridad</label>
+        <select class="form-input" id="wf-priority">
+          <option value="high">Alta</option>
+          <option value="mid">Media</option>
+          <option value="low">Baja</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="wf-amount">Importe que invertirías (€) <span style="color:var(--text3)">(opcional)</span></label>
+      <input class="form-input" id="wf-amount" type="number" step="0.01" min="0" placeholder="1000.00">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="wf-notes">Tesis / por qué te interesa <span style="color:var(--text3)">(opcional)</span></label>
+      <textarea class="form-input" id="wf-notes" rows="3" maxlength="400" placeholder="p. ej. diversificar hacia small caps; esperar a que baje el TER…" style="resize:vertical"></textarea>
+    </div>
+    <p class="form-hint" id="wf-hint"></p>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-primary" onclick="saveWatchForm()">Guardar</button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-watch-form')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: Plan form (create / edit) -->
 <div class="modal-overlay" id="modal-plan-form">
   <div class="modal" style="max-width:440px;width:95vw">
@@ -649,6 +755,26 @@ details.plan-history[open] > summary::before { content:'▾ '; }
       <button class="btn btn-secondary">Seleccionar archivo JSON</button>
       <input type="file" accept=".json" onchange="doImport(event)">
     </div>
+  </div>
+  <div class="data-section" id="proxy-section">
+    <h3>⚡ Proxy de precios propio <span style="font-size:10px;font-weight:600;color:#34d399">recomendado</span></h3>
+    <p>Yahoo Finance no permite consultas directas desde el navegador, así que la app necesita un intermediario. Los proxies públicos gratuitos están casi siempre caídos o saturados: por eso la actualización fallaba. Con tu propio proxy (gratis, 5 minutos) todos los precios llegan en una o dos peticiones.</p>
+    <label class="form-label" for="proxy-url">URL de tu proxy</label>
+    <input class="form-input" id="proxy-url" type="url" placeholder="https://precios.tu-usuario.workers.dev" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-size:13px;margin-bottom:8px">
+    <button class="btn btn-secondary" onclick="saveProxyUrl()">Guardar y probar</button>
+    <p id="proxy-status" role="status" style="margin-top:8px;margin-bottom:0"></p>
+    <details class="plan-history" style="margin-top:6px">
+      <summary>Cómo crearlo (5 min, gratis)</summary>
+      <ol class="proxy-steps">
+        <li>Crea una cuenta gratuita en <code>dash.cloudflare.com</code>.</li>
+        <li>Ve a <b>Workers &amp; Pages → Create → Worker</b> (plantilla “Hello World”), ponle un nombre (p. ej. <code>precios</code>) y pulsa <b>Deploy</b>.</li>
+        <li>Pulsa <b>Edit code</b>, borra todo el contenido, pega el código de abajo y pulsa <b>Deploy</b>.</li>
+        <li>Copia la URL del worker (<code>https://precios.tu-usuario.workers.dev</code>), pégala arriba y pulsa <b>Guardar y probar</b>.</li>
+      </ol>
+      <button class="btn btn-secondary" onclick="copyWorkerCode()">📋 Copiar código del worker</button>
+      <pre id="worker-code"></pre>
+      <p style="margin-top:8px;margin-bottom:0">El worker solo reenvía consultas a Yahoo Finance (precios y búsqueda por ISIN); no ve ni guarda nada de tu cartera. Si has iniciado sesión, la URL se sincroniza con tus otros dispositivos.</p>
+    </details>
   </div>
   <div class="data-section">
     <h3>Actualizar precios</h3>
@@ -804,7 +930,7 @@ details.plan-history[open] > summary::before { content:'▾ '; }
 </div>
 
 <!-- MODAL: Price Update -->
-<div class="modal-overlay" id="modal-prices">
+<div class="modal-overlay" id="modal-prices" onclick="if(event.target===this)closePriceModal()">
   <div class="modal" style="max-width:520px;width:95vw">
     <h3>🔄 Actualizar precios</h3>
     <p class="price-hint">
@@ -813,15 +939,17 @@ details.plan-history[open] > summary::before { content:'▾ '; }
       <b>Manual</b> (PZE, etc.): precio se actualiza desde la vista detalle
     </p>
     <div class="price-header-row">
-      <span></span><span>Posición</span><span>Tipo</span><span>Ticker / ID</span><span></span>
+      <span></span><span>Posición</span><span>Tipo</span><span>Ticker / ID</span>
     </div>
     <div class="price-modal-body" id="price-rows"></div>
     <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-      <button class="btn btn-primary" id="btn-fetch-prices" onclick="fetchAllPrices()">Actualizar todos</button>
+      <button class="btn btn-primary" id="btn-fetch-prices" onclick="startPriceUpdate(false)">Actualizar todos</button>
+      <button class="btn btn-secondary" id="btn-retry-prices" onclick="startPriceUpdate(true)" style="display:none">↻ Reintentar fallidos</button>
+      <button class="btn btn-secondary" id="btn-stop-prices" onclick="stopPriceUpdate()" style="display:none;color:var(--red);border-color:rgba(239,68,68,0.3)">■ Detener</button>
       <button class="btn btn-secondary" id="btn-autosearch" onclick="autoSearchTickers()">🔍 Auto-buscar</button>
-      <button class="btn btn-secondary" onclick="closeModal('modal-prices')">Cerrar</button>
+      <button class="btn btn-secondary" id="btn-close-prices" onclick="closePriceModal()">Cerrar</button>
     </div>
-    <p id="price-summary" style="font-size:11px;color:var(--text3);margin-top:8px;min-height:16px"></p>
+    <p id="price-summary" role="status" style="font-size:11px;color:var(--text3);margin-top:8px;min-height:16px;line-height:1.6"></p>
   </div>
 </div>
 
@@ -941,6 +1069,10 @@ details.plan-history[open] > summary::before { content:'▾ '; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
     Plan<span id="nav-plan-badge" style="display:none;position:absolute;top:4px;right:calc(50% - 18px);width:7px;height:7px;border-radius:50%;background:var(--red)"></span>
   </button>
+  <button class="nav-btn" onclick="goTo('watch')" data-page="watch" style="position:relative">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+    Radar<span id="nav-watch-badge" style="display:none;position:absolute;top:4px;right:calc(50% - 18px);width:7px;height:7px;border-radius:50%;background:var(--green)"></span>
+  </button>
   <button class="nav-btn" onclick="goTo('table')" data-page="table">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
     Tabla
@@ -955,7 +1087,101 @@ details.plan-history[open] > summary::before { content:'▾ '; }
   </button>
 </nav>
 
+<button class="price-pill" id="price-pill" onclick="openPriceUpdate()" aria-live="polite"></button>
 <div class="toast" id="toast"></div>
+<script type="text/plain" id="worker-src">
+// ─────────────────────────────────────────────────────────────────────────
+// Proxy de precios para "Mi Portfolio" — Cloudflare Worker (plan gratuito)
+//
+// Solo reenvía peticiones a Yahoo Finance (precios y búsqueda por ISIN), así
+// que no sirve como proxy abierto para otras webs.
+//
+//   GET /?symbols=VWCE.DE,AAPL   → { quotes: { "VWCE.DE": { price, currency, ... } } }
+//   GET /?path=/v1/finance/search?q=...   (ruta de Yahoo, codificada)
+// ─────────────────────────────────────────────────────────────────────────
+const HOSTS = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+const ALLOWED_PATH = /^\/(v1\/finance\/search\?|v8\/finance\/chart\/)/;
+const MAX_SYMBOLS = 20; // 20 símbolos x 2 hosts = 40 subpeticiones (límite gratuito: 50)
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, OPTIONS',
+  'Access-Control-Allow-Headers': '*'
+};
+
+function json(obj, status) {
+  return new Response(JSON.stringify(obj), {
+    status: status || 200,
+    headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, CORS)
+  });
+}
+
+async function yahoo(path) {
+  let last = { status: 502, body: { error: 'Yahoo no responde' } };
+  for (const host of HOSTS) {
+    try {
+      const r = await fetch('https://' + host + path, { headers: { 'User-Agent': UA, 'Accept': 'application/json' } });
+      const text = await r.text();
+      let body = null;
+      try { body = JSON.parse(text); } catch (e) {}
+      if (body && (r.ok || r.status === 404)) return { status: r.status, body: body };
+      last = { status: r.status, body: body || { error: 'Yahoo HTTP ' + r.status } };
+    } catch (e) {
+      last = { status: 502, body: { error: String((e && e.message) || e) } };
+    }
+  }
+  return last;
+}
+
+function quoteFrom(res) {
+  const b = res.body || {};
+  const err = b.chart && b.chart.error;
+  if (err) {
+    const notFound = res.status === 404 || /not found/i.test(String(err.code || ''));
+    return { error: notFound ? 'Ticker no encontrado' : (err.description || 'Error de Yahoo') };
+  }
+  const m = b.chart && b.chart.result && b.chart.result[0] && b.chart.result[0].meta;
+  if (!m || m.regularMarketPrice === undefined || m.regularMarketPrice === null) {
+    return { error: b.error || 'Sin precio' };
+  }
+  const prev = m.chartPreviousClose !== undefined ? m.chartPreviousClose : m.previousClose;
+  return {
+    price: m.regularMarketPrice,
+    currency: m.currency || 'USD',
+    prevClose: prev === undefined ? null : prev,
+    hi52: m.fiftyTwoWeekHigh === undefined ? null : m.fiftyTwoWeekHigh,
+    lo52: m.fiftyTwoWeekLow === undefined ? null : m.fiftyTwoWeekLow,
+    name: m.shortName || m.longName || null
+  };
+}
+
+export default {
+  async fetch(request) {
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    if (request.method !== 'GET') return json({ error: 'Solo GET' }, 405);
+    const u = new URL(request.url);
+
+    const symbols = u.searchParams.get('symbols');
+    if (symbols) {
+      const list = Array.from(new Set(symbols.split(',').map(function (s) { return s.trim(); }).filter(Boolean))).slice(0, MAX_SYMBOLS);
+      const quotes = {};
+      await Promise.all(list.map(async function (s) {
+        quotes[s] = quoteFrom(await yahoo('/v8/finance/chart/' + encodeURIComponent(s) + '?interval=1d&range=1d'));
+      }));
+      return json({ quotes: quotes });
+    }
+
+    const path = u.searchParams.get('path');
+    if (path) {
+      if (!ALLOWED_PATH.test(path)) return json({ error: 'Ruta no permitida' }, 400);
+      const r = await yahoo(path);
+      return json(r.body, r.status);
+    }
+
+    return json({ ok: true, service: 'portfolio-price-proxy' });
+  }
+};
+</script>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -1046,6 +1272,8 @@ async function saveToFirestore() {
       transactions: txs,
       planned: plannedInvestments,
       plannedHistory: plannedHistory,
+      watchlist: watchlist,
+      priceProxy: getOwnProxy(),
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       txCount: txs.length
     });
@@ -1078,6 +1306,13 @@ async function loadFromFirestore() {
         plannedHistory = data.plannedHistory;
         localStorage.setItem(PLANHIST_KEY, JSON.stringify(plannedHistory));
       }
+      if (Array.isArray(data.watchlist)) {
+        watchlist = data.watchlist;
+        localStorage.setItem(WATCH_KEY, JSON.stringify(watchlist));
+        if (document.getElementById('page-watch')?.classList.contains('active')) renderWatch();
+        updateWatchNavBadge();
+      }
+      adoptCloudProxy(data.priceProxy);
     } else if (txs.length > 0) {
       await saveToFirestore();
     }
@@ -1112,10 +1347,25 @@ function listenToFirestore() {
           plannedHistory = data.plannedHistory;
           localStorage.setItem(PLANHIST_KEY, JSON.stringify(plannedHistory));
         }
+        if (Array.isArray(data.watchlist) && JSON.stringify(data.watchlist) !== JSON.stringify(watchlist)) {
+          watchlist = data.watchlist;
+          localStorage.setItem(WATCH_KEY, JSON.stringify(watchlist));
+          if (document.getElementById('page-watch')?.classList.contains('active')) renderWatch();
+          updateWatchNavBadge();
+        }
+        adoptCloudProxy(data.priceProxy);
       }
       if (doc.metadata.hasPendingWrites) setSyncStatus('syncing', 'Pendiente...');
       else setSyncStatus('ok', 'Sincronizado');
     }, () => setSyncStatus('error', 'Error'));
+}
+
+// A proxy URL saved on another device is adopted here (an empty cloud value never erases a local one)
+function adoptCloudProxy(url) {
+  if (typeof url !== 'string' || !/^https:\/\//i.test(url)) return;
+  if (url === getOwnProxy()) return;
+  localStorage.setItem(PROXY_KEY, url);
+  if (typeof renderProxySettings === 'function') renderProxySettings();
 }
 
 async function forceSyncFromCloud() {
@@ -1207,10 +1457,14 @@ const PLANNED_KEY   = 'portfolio-planned';        // one-off planned investments
 const PLANHIST_KEY  = 'portfolio-planned-history'; // completed planned investments log (array)
 const SNAPS_KEY     = 'portfolio-snapshots';       // { 'YYYY-MM-DD': totalPortfolioValue }
 const BENCH_KEY     = 'portfolio-benchmark';       // benchmark ticker string
+const WATCH_KEY     = 'portfolio-watchlist';       // radar: assets being followed, not owned (array)
+const PROXY_KEY     = 'portfolio-price-proxy';     // URL of the user's own price proxy (Cloudflare Worker)
+const GOODPROXY_KEY = 'portfolio-good-proxy';      // id of the public proxy that last worked
 let txs = [];
 let plannedInvestments = []; // { id, name, isin, type, action, amount, targetDate, broker, notes, createdAt, updatedAt }
 let plannedHistory = [];     // { id, name, action, amountPlanned, amountFinal, plannedDate, executedDate, txId, completedAt }
 let valueSnapshots = {};     // daily portfolio value snapshots, accrued over time
+let watchlist = [];          // { id, name, isin, ticker, type, priority, target, amount, notes, addedAt, addedPrice, price, priceAt, dayPct, hi52, lo52 }
 let filterBrokers = new Set(['all']);
 let editingTxId = null;
 let editingFromIsin = null;
@@ -1268,6 +1522,7 @@ function save() {
   localStorage.setItem(PLANNED_KEY, JSON.stringify(plannedInvestments));
   localStorage.setItem(PLANHIST_KEY, JSON.stringify(plannedHistory));
   localStorage.setItem(SNAPS_KEY, JSON.stringify(valueSnapshots));
+  localStorage.setItem(WATCH_KEY, JSON.stringify(watchlist));
   if (fbUser) debouncedCloudSave();
 }
 function init() {
@@ -1280,10 +1535,12 @@ function init() {
   plannedInvestments = JSON.parse(localStorage.getItem(PLANNED_KEY) || '[]');
   plannedHistory     = JSON.parse(localStorage.getItem(PLANHIST_KEY) || '[]');
   valueSnapshots     = JSON.parse(localStorage.getItem(SNAPS_KEY) || '{}');
+  watchlist          = JSON.parse(localStorage.getItem(WATCH_KEY) || '[]');
   checkScheduledPositions();
   recordSnapshot();
   renderPortfolio();
   updatePlanNavBadge();
+  updateWatchNavBadge();
   initFirebase();
 }
 
@@ -1403,7 +1660,8 @@ function goTo(page) {
   if (page === 'portfolio') renderPortfolio();
   if (page === 'add') renderForm();
   if (page === 'planned') renderPlanned();
-  if (page === 'data') updateDataInfo();
+  if (page === 'watch') renderWatch();
+  if (page === 'data') { updateDataInfo(); renderProxySettings(); }
   if (page === 'table') renderTable();
   if (page === 'analysis') renderAnalysis();
 }
@@ -4014,7 +4272,8 @@ async function doExport(format) {
       positionSettings: positionSettings,
       planned: plannedInvestments,
       plannedHistory: plannedHistory,
-      valueSnapshots: valueSnapshots
+      valueSnapshots: valueSnapshots,
+      watchlist: watchlist
     }, null, 2);
     filename = 'portfolio-' + today() + '.json';
     type = 'application/json';
@@ -4118,7 +4377,8 @@ function doImport(event) {
         positionSettings: raw.positionSettings || null,
         planned: Array.isArray(raw.planned) ? raw.planned : null,
         plannedHistory: Array.isArray(raw.plannedHistory) ? raw.plannedHistory : null,
-        valueSnapshots: raw.valueSnapshots || null
+        valueSnapshots: raw.valueSnapshots || null,
+        watchlist: Array.isArray(raw.watchlist) ? raw.watchlist : null
       };
       document.getElementById('import-info').textContent =
         'Archivo: ' + pendingImportData.length + ' transacciones · Actuales: ' + txs.length + ' transacciones';
@@ -4148,6 +4408,10 @@ function execImport(mode) {
       pendingImportExtra.plannedHistory.forEach(h => { if (!existingHistIds.has(h.id)) plannedHistory.push(h); });
     }
     if (pendingImportExtra?.valueSnapshots) valueSnapshots = { ...pendingImportExtra.valueSnapshots, ...valueSnapshots };
+    if (pendingImportExtra?.watchlist) {
+      const existingWatchIds = new Set(watchlist.map(w => w.id));
+      pendingImportExtra.watchlist.forEach(w => { if (!existingWatchIds.has(w.id)) watchlist.push(w); });
+    }
     save();
     toast('✓ Añadidas ' + added + ' transacciones nuevas');
   } else {
@@ -4157,6 +4421,7 @@ function execImport(mode) {
     if (pendingImportExtra?.planned) plannedInvestments = pendingImportExtra.planned;
     if (pendingImportExtra?.plannedHistory) plannedHistory = pendingImportExtra.plannedHistory;
     if (pendingImportExtra?.valueSnapshots) valueSnapshots = pendingImportExtra.valueSnapshots;
+    if (pendingImportExtra?.watchlist) watchlist = pendingImportExtra.watchlist;
     save();
     toast('✓ Reemplazadas con ' + txs.length + ' transacciones');
   }
@@ -4207,8 +4472,9 @@ function clearAllData() {
   if (clearPending) {
     clearTimeout(clearTimer);
     clearPending = false;
-    txs = []; plannedInvestments = []; plannedHistory = []; valueSnapshots = {};
+    txs = []; plannedInvestments = []; plannedHistory = []; valueSnapshots = {}; watchlist = [];
     save();
+    updateWatchNavBadge();
     toast('🗑️ Borrado');
     renderPortfolio();
     const btn = document.getElementById('btn-clear-all');
@@ -4228,7 +4494,7 @@ function updateDataInfo() {
   const isins = new Set(txs.filter(t => t.isin).map(t => t.isin));
   const bytes = new Blob([JSON.stringify(txs)]).size;
   document.getElementById('data-info').textContent =
-    txs.length + ' transacciones · ' + isins.size + ' ISINs · ' + (bytes / 1024).toFixed(1) + ' KB' + (fbUser ? ' · ☁️ Sincronizado' : ' · 💾 Solo local');
+    txs.length + ' transacciones · ' + isins.size + ' ISINs · ' + watchlist.length + ' en radar · ' + (bytes / 1024).toFixed(1) + ' KB' + (fbUser ? ' · ☁️ Sincronizado' : ' · 💾 Solo local');
 }
 
 function toast(msg) {
@@ -4269,136 +4535,36 @@ function isIsinFormat(key) {
   return /^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(key);
 }
 
-function openPriceUpdate() {
-  const positions = {};
-  txs.forEach(tx => {
-    const key = tx.isin || tx.id;
-    if (!positions[key]) {
-      positions[key] = {
-        key,
-        name: tx.name,
-        type: tx.type,
-        priceTicker: tx.priceTicker || '',
-        hasIsin: !!tx.isin && isIsinFormat(tx.isin)
-      };
-    }
-    if (tx.priceTicker) positions[key].priceTicker = tx.priceTicker;
-  });
+/* ═══════════════════════════════════════════════════════════
+   PRICE ENGINE v2
+   - Runs as a background job: the modal is only a view of `priceJob`,
+     so it can be closed and reopened while prices keep updating.
+   - Transport, in order of preference:
+       1) Your own proxy (Cloudflare Worker) → all tickers in 1-2 requests.
+       2) Public CORS proxies (best effort, fail fast when they are down).
+   - FX: live rate via your proxy, ECB reference rates (frankfurter) otherwise.
+   ═══════════════════════════════════════════════════════════ */
+const OWN_TIMEOUT_MS = 15000;
+const PUBLIC_TIMEOUT_MS = 6000;
+const OWN_BATCH = 20;
+const NO_PROXY_MSG = 'Proxies públicos sin respuesta';
 
-  const list = Object.values(positions).sort((a, b) => a.name.localeCompare(b.name));
+const fmtPx = n => fmtN(n) + ' €';
+const fmtPct = p => (p >= 0 ? '+' : '−') + Math.abs(p).toFixed(1).replace('.', ',') + '%';
 
-  const placeholder = (type) => {
-    if (type === 'Crypto') return 'BTC o bitcoin';
-    if (type === 'ETF') return 'VWCE.DE';
-    if (type === 'Stock') return 'AAPL';
-    return 'TICKER.XX';
-  };
-
-  let html = '';
-  list.forEach((p, i) => {
-    const bg = TYPE_COLORS[p.type] || '#1e293b';
-    const col = TYPE_TEXT[p.type] || '#94a3b8';
-    const isManual = !p.hasIsin && p.type !== 'Crypto';
-
-    if (isManual) {
-      // ── Posición manual (PZE, sin ISIN de mercado) ──
-      html += `<div class="price-row" data-key="${p.key}" data-type="${p.type}" data-manual="1">
-        <span class="price-status" id="pst-${i}">—</span>
-        <span class="price-row-name" title="${p.name}" style="color:var(--text3)">${p.name}</span>
-        <span class="price-row-type" style="background:#1a2540;color:var(--text3)">Manual</span>
-        <input class="price-ticker-inp" id="ptk-${i}" disabled placeholder="Precio manual"
-          style="opacity:0.35;cursor:not-allowed">
-        <span id="ppr-${i}" style="font-size:10px;color:var(--text3)"></span>
-      </div>`;
-    } else {
-      // ── Posición con ticker de mercado ──
-      html += `<div class="price-row" data-key="${p.key}" data-type="${p.type}" data-isin="${p.hasIsin ? p.key : ''}">
-        <span class="price-status" id="pst-${i}">—</span>
-        <span class="price-row-name" title="${p.name}">${p.name}</span>
-        <span class="price-row-type" style="background:${bg};color:${col}">${p.type}</span>
-        <input class="price-ticker-inp" id="ptk-${i}" data-key="${p.key}"
-          value="${p.priceTicker}" placeholder="${placeholder(p.type)}">
-        <span id="ppr-${i}" style="font-size:10px;color:var(--text3);white-space:nowrap"></span>
-      </div>`;
-    }
-  });
-
-  document.getElementById('price-rows').innerHTML = html || '<p style="color:var(--text3);font-size:13px">No hay posiciones</p>';
-  document.getElementById('price-summary').textContent = '';
-  document.getElementById('btn-fetch-prices').disabled = false;
-  document.getElementById('btn-fetch-prices').textContent = 'Actualizar todos';
-  document.getElementById('modal-prices').classList.add('open');
+function getOwnProxy() {
+  return (localStorage.getItem(PROXY_KEY) || '').trim().replace(/\/+$/, '');
 }
-
-// ── MEJORA 3: Auto-buscar ticker por ISIN vía Yahoo Finance ────────────────
-async function searchYahooTicker(isin) {
-  const path = '/v1/finance/search?q=' + isin + '&quotesCount=3&newsCount=0&listsCount=0';
-  const data = await fetchYahoo(path);
-  const quotes = data?.quotes || [];
-  const best = quotes.find(q => q.quoteType && q.quoteType !== 'MUTUALFUND' && q.symbol) || quotes[0];
-  if (!best?.symbol) throw new Error('No encontrado');
-  return best.symbol;
-}
-
-async function autoSearchTickers() {
-  const rows = Array.from(document.querySelectorAll('#price-rows .price-row:not([data-manual="1"])'))
-    .filter(row => row.dataset.isin && row.querySelector('.price-ticker-inp') && !row.querySelector('.price-ticker-inp').value.trim());
-  const btn = document.getElementById('btn-autosearch');
-  btn.disabled = true;
-  btn.textContent = '🔍 Buscando…';
-
-  const summaryEl = document.getElementById('price-summary');
-  rows.forEach(row => { row.querySelector('.price-status').textContent = '🔍'; });
-
-  let found = 0, fail = 0;
-  const settled = await mapWithConcurrency(rows, 4, row => searchYahooTicker(row.dataset.isin));
-  settled.forEach((res, i) => {
-    const row = rows[i];
-    const inp = row.querySelector('.price-ticker-inp');
-    const statusEl = row.querySelector('.price-status');
-    if (res.status === 'fulfilled') {
-      inp.value = res.value;
-      statusEl.textContent = '✅';
-      found++;
-    } else {
-      statusEl.textContent = '❓';
-      fail++;
-    }
-  });
-
-  summaryEl.textContent = `Auto-búsqueda: ${found} ticker${found !== 1 ? 's' : ''} encontrado${found !== 1 ? 's' : ''}` +
-    (fail > 0 ? ` · ${fail} sin resultado` : '');
-  btn.disabled = false;
-  btn.textContent = '🔍 Auto-buscar';
-}
-
-// ── FX cache: evita fetch repetido para la misma moneda ───────────────────
-const fxRateCache = {}; // { 'USD': 0.924, 'GBP': 1.172, ... }
-
-// ── Multi-proxy fallback for Yahoo Finance (avoid 403 blocks) ─────────────
-// Several free CORS proxies are raced in parallel (fastest wins) instead of
-// tried one-by-one, and every request has a hard timeout so a dead proxy
-// can never stall the whole update. This is what made price refresh slow
-// and unreliable before: up to 4 sequential round-trips *per ticker*.
-const YAHOO_PROXIES = [
-  u => 'https://corsproxy.io/?url=' + encodeURIComponent(u),
-  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
-  u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
-  u => 'https://thingproxy.freeboard.io/fetch/' + u,
-];
-const YAHOO_HOSTS = ['query2.finance.yahoo.com', 'query1.finance.yahoo.com'];
-const FETCH_TIMEOUT_MS = 7000;
 
 function timedFetch(url, ms) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), ms);
-  return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(id));
+  return fetch(url, { signal: controller.signal })
+    .catch(e => { throw new Error(e && e.name === 'AbortError' ? 'Tiempo agotado' : 'Sin conexión'); })
+    .finally(() => clearTimeout(id));
 }
 
 // Runs async fn(item) over `items` with at most `limit` in flight at once.
-// Each ticker fetch already races up to 4 proxies internally, so uncapped
-// concurrency across many positions could mean 60-80+ simultaneous requests
-// hitting the same free proxies — this keeps that bounded and well-behaved.
 async function mapWithConcurrency(items, limit, fn) {
   const results = new Array(items.length);
   let next = 0;
@@ -4413,230 +4579,892 @@ async function mapWithConcurrency(items, limit, fn) {
   return results;
 }
 
+/* ── Public CORS proxies (fallback only) ─────────────────────────────────
+   These free services are frequently down or rate-limited. To stay fast:
+   the proxy that last worked is tried alone first; the others are only
+   raced when it fails; a proxy with 2 consecutive failures is dropped for
+   the rest of the run; when none is left, every remaining ticker fails
+   immediately instead of waiting for more timeouts. */
+const PUBLIC_PROXIES = [
+  { id: 'corsproxy',  make: u => 'https://corsproxy.io/?url=' + encodeURIComponent(u) },
+  { id: 'corseu',     make: u => 'https://cors.eu.org/' + u },
+  { id: 'allorigins', make: u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u) },
+  { id: 'codetabs',   make: u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u) }
+];
+let pubState = null;
+function resetPublicProxies() {
+  pubState = { fails: {}, dead: new Set(), good: localStorage.getItem(GOODPROXY_KEY) || null };
+}
+resetPublicProxies();
+
 function parseProxyJson(text) {
-  try { return JSON.parse(text); }
-  catch {
-    // allorigins /raw usually passes through, but some proxies wrap as {contents:"..."}
-    const wrapper = JSON.parse(text);
-    return JSON.parse(wrapper.contents || '{}');
+  const data = JSON.parse(text);
+  // some proxies wrap the payload as { contents: "..." }
+  if (data && typeof data.contents === 'string' && !data.chart && !data.quotes) return JSON.parse(data.contents);
+  return data;
+}
+
+async function viaPublicProxy(p, url) {
+  try {
+    const resp = await timedFetch(p.make(url), PUBLIC_TIMEOUT_MS);
+    const text = await resp.text();
+    let data = null;
+    try { data = parseProxyJson(text); } catch (_) {}
+    const yahooShaped = data && typeof data === 'object' && (data.chart || data.finance || data.quotes);
+    // A Yahoo-shaped body is a real answer even with a 404 status (unknown ticker).
+    if (!yahooShaped) throw new Error('HTTP ' + resp.status);
+    pubState.fails[p.id] = 0;
+    return { p, data };
+  } catch (e) {
+    pubState.fails[p.id] = (pubState.fails[p.id] || 0) + 1;
+    if (pubState.fails[p.id] >= 2) pubState.dead.add(p.id);
+    throw e;
   }
 }
 
-// Fetches `path` (relative to a Yahoo host) racing every proxy in parallel;
-// first proxy that returns valid, parseable JSON wins. Falls back to the
-// second Yahoo host only if every proxy fails on the first one.
+async function fetchYahooPublic(path) {
+  const url = 'https://query1.finance.yahoo.com' + path;
+  const alive = () => PUBLIC_PROXIES.filter(p => !pubState.dead.has(p.id));
+  const good = alive().find(p => p.id === pubState.good);
+  if (good) {
+    try { return (await viaPublicProxy(good, url)).data; }
+    catch (_) { if (pubState.good === good.id) pubState.good = null; }
+  }
+  const rest = alive().filter(p => p !== good);
+  if (!rest.length) throw new Error(NO_PROXY_MSG);
+  try {
+    const { p, data } = await Promise.any(rest.map(p => viaPublicProxy(p, url)));
+    pubState.good = p.id;
+    try { localStorage.setItem(GOODPROXY_KEY, p.id); } catch (_) {}
+    return data;
+  } catch (_) {
+    throw new Error(NO_PROXY_MSG);
+  }
+}
+
+// Generic Yahoo fetch (ticker search, benchmark chart, FX): own proxy first, public as fallback.
 async function fetchYahoo(path) {
-  let lastErrors = [];
-  for (const host of YAHOO_HOSTS) {
-    const url = 'https://' + host + path;
-    const attempts = YAHOO_PROXIES.map(async makeProxy => {
-      const resp = await timedFetch(makeProxy(url), FETCH_TIMEOUT_MS);
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      const text = await resp.text();
-      return parseProxyJson(text);
-    });
+  const own = getOwnProxy();
+  if (own) {
     try {
-      return await Promise.any(attempts);
-    } catch (aggErr) {
-      lastErrors = aggErr.errors || [aggErr];
+      const resp = await timedFetch(own + '/?path=' + encodeURIComponent(path), OWN_TIMEOUT_MS);
+      const data = await resp.json();
+      if (data && (resp.ok || data.chart || data.finance)) return data;
+    } catch (_) { /* fall through to public proxies */ }
+  }
+  return fetchYahooPublic(path);
+}
+
+function parseChartQuote(data) {
+  const err = data && data.chart && data.chart.error;
+  if (err) {
+    throw new Error(/not found|no data/i.test((err.code || '') + ' ' + (err.description || ''))
+      ? 'Ticker no encontrado' : (err.description || 'Error de Yahoo'));
+  }
+  const meta = data && data.chart && data.chart.result && data.chart.result[0] && data.chart.result[0].meta;
+  if (!meta || meta.regularMarketPrice === undefined || meta.regularMarketPrice === null) throw new Error('Sin precio');
+  return {
+    price: meta.regularMarketPrice,
+    currency: meta.currency || 'USD',
+    prevClose: meta.chartPreviousClose ?? meta.previousClose ?? null,
+    hi52: meta.fiftyTwoWeekHigh ?? null,
+    lo52: meta.fiftyTwoWeekLow ?? null
+  };
+}
+
+const chartPath = ticker => '/v8/finance/chart/' + encodeURIComponent(ticker) + '?interval=1d&range=1d';
+
+// Some exchanges quote in 1/100 of the currency (London: pence "GBp").
+function normCurrency(cur) {
+  if (cur === 'GBp' || cur === 'GBX') return { f: 0.01, cur: 'GBP' };
+  if (cur === 'ZAc') return { f: 0.01, cur: 'ZAR' };
+  if (cur === 'ILA') return { f: 0.01, cur: 'ILS' };
+  return { f: 1, cur: String(cur || 'USD').toUpperCase() };
+}
+
+// ECB reference rates — has native CORS support, no proxy needed.
+async function fetchFxTable() {
+  const urls = ['https://api.frankfurter.dev/v1/latest?base=EUR', 'https://api.frankfurter.app/latest?from=EUR'];
+  for (const url of urls) {
+    try {
+      const resp = await timedFetch(url, 7000);
+      if (!resp.ok) continue;
+      const data = await resp.json();
+      const out = {};
+      Object.entries((data && data.rates) || {}).forEach(([c, r]) => { if (r > 0) out[c] = 1 / r; });
+      if (Object.keys(out).length) return out;
+    } catch (_) {}
+  }
+  return {};
+}
+
+function makeFxResolver() {
+  const cache = {};
+  let tableP = null;
+  const table = () => tableP || (tableP = fetchFxTable());
+  const live = async cur => {
+    try { const r = parseChartQuote(await fetchYahoo(chartPath(cur + 'EUR=X'))).price; return r > 0 ? r : null; }
+    catch (_) { return null; }
+  };
+  return cur => {
+    if (cur === 'EUR') return Promise.resolve(1);
+    if (!cache[cur]) {
+      cache[cur] = (async () => {
+        if (getOwnProxy()) return (await live(cur)) || (await table())[cur] || null;
+        return (await table())[cur] || (await live(cur)) || null;
+      })();
     }
-  }
-  // If every proxy consistently got a 404, the symbol itself is likely wrong
-  // rather than a connectivity problem — surface that distinction.
-  const all404 = lastErrors.length > 0 && lastErrors.every(e => /404/.test(e?.message || ''));
-  throw new Error(all404 ? 'Ticker no encontrado' : 'Sin conexión con los proxies');
-}
-
-// ── Per-ticker price via the chart endpoint (v8) instead of the quote
-// endpoint (v7). Yahoo's /v7/finance/quote increasingly requires an auth
-// "crumb"/cookie and returns 401 without it — and failing there used to take
-// the ENTIRE batch down with it. /v8/finance/chart doesn't need a crumb for
-// a simple current-price lookup, so this is what actually works reliably.
-// Every ticker is still fetched concurrently (not sequentially) and each one
-// races all proxies in parallel — so this keeps the speed win without
-// depending on an endpoint that's prone to being blocked outright.
-async function fetchYahooChartPrice(ticker) {
-  const path = '/v8/finance/chart/' + encodeURIComponent(ticker) + '?interval=1d&range=1d';
-  const data = await fetchYahoo(path);
-  const meta = data?.chart?.result?.[0]?.meta;
-  if (!meta || meta.regularMarketPrice === undefined || meta.regularMarketPrice === null) {
-    throw new Error('Sin precio');
-  }
-  return { price: meta.regularMarketPrice, currency: (meta.currency || 'USD').toUpperCase() };
-}
-
-function gbxAdjust(ticker, price, currency) {
-  // LSE-listed instruments often quote in GBX (pence) rather than GBP.
-  if (currency === 'GBX' || (currency === 'GBP' && ticker.endsWith('.L') && price > 500)) {
-    return { rawPrice: price / 100, effectiveCurrency: 'GBP' };
-  }
-  return { rawPrice: price, effectiveCurrency: currency };
+    return cache[cur];
+  };
 }
 
 async function fetchCoinGeckoBatch(cgIds) {
   const uniq = [...new Set(cgIds.filter(Boolean))];
   if (!uniq.length) return {};
-  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(uniq.join(','))}&vs_currencies=eur`;
-  const resp = await timedFetch(url, FETCH_TIMEOUT_MS);
-  if (!resp.ok) throw new Error('HTTP ' + resp.status);
+  const url = 'https://api.coingecko.com/api/v3/simple/price?ids=' + encodeURIComponent(uniq.join(',')) +
+    '&vs_currencies=eur&include_24hr_change=true';
+  const resp = await timedFetch(url, 10000);
+  if (!resp.ok) throw new Error('CoinGecko HTTP ' + resp.status);
   const data = await resp.json();
   const map = {};
   uniq.forEach(id => {
-    const p = data?.[id]?.eur;
-    if (p || p === 0) map[id] = p;
+    const p = data && data[id] && data[id].eur;
+    if (p || p === 0) map[id] = { price: p, chg: data[id].eur_24h_change ?? null };
   });
   return map;
 }
 
-async function fetchAllPrices() {
-  const rows = Array.from(document.querySelectorAll('#price-rows .price-row:not([data-manual="1"])'));
-  const btn = document.getElementById('btn-fetch-prices');
-  const summaryEl = document.getElementById('price-summary');
-  btn.disabled = true;
-  btn.textContent = 'Actualizando…';
-  summaryEl.textContent = 'Consultando precios…';
+async function searchYahooTicker(isin) {
+  const path = '/v1/finance/search?q=' + encodeURIComponent(isin) + '&quotesCount=3&newsCount=0&listsCount=0';
+  const data = await fetchYahoo(path);
+  const quotes = (data && data.quotes) || [];
+  const best = quotes.find(q => q.quoteType && q.quoteType !== 'MUTUALFUND' && q.symbol) || quotes[0];
+  if (!best || !best.symbol) throw new Error('No encontrado');
+  return best.symbol;
+}
 
-  Object.keys(fxRateCache).forEach(k => delete fxRateCache[k]);
+/* ── What can be priced: portfolio positions + radar (watchlist) ───────── */
+function collectPriceTargets() {
+  const positions = {};
+  txs.forEach(tx => {
+    const key = tx.isin || tx.id;
+    if (!positions[key]) {
+      positions[key] = { key, name: tx.name, type: tx.type, priceTicker: tx.priceTicker || '', hasIsin: !!tx.isin && isIsinFormat(tx.isin) };
+    }
+    if (tx.priceTicker) positions[key].priceTicker = tx.priceTicker;
+  });
+  const pos = Object.values(positions)
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+    .map(p => ({
+      key: p.key, kind: 'pos', name: p.name, type: p.type, ticker: p.priceTicker,
+      isin: p.hasIsin ? p.key : '', manual: !p.hasIsin && p.type !== 'Crypto'
+    }));
+  const wl = [...watchlist]
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+    .map(watchTarget);
+  return pos.concat(wl);
+}
+function watchTarget(w) {
+  return {
+    key: 'w:' + w.id, kind: 'watch', name: w.name, type: w.type, ticker: w.ticker || '',
+    isin: w.isin && isIsinFormat(w.isin) ? w.isin : '', manual: false
+  };
+}
 
-  // Split rows into market tickers (Yahoo) and crypto (CoinGecko)
-  const items = rows.map(row => {
-    const inp = row.querySelector('.price-ticker-inp');
-    const raw = inp ? inp.value.trim() : '';
-    return { row, key: row.dataset.key, type: row.dataset.type, inp, raw };
+/* ── Modal (a view over priceJob) ──────────────────────────────────────── */
+let priceJob = null;          // { running, cancelled, items: Map(key → item), results: [], note }
+let priceRowEls = new Map();  // key → row element currently in the modal
+let priceFlushTimer = null;
+const PRICE_ICON = { idle: '—', run: '⏳', ok: '✅', fail: '❌', skip: '—' };
+const priceModalOpen = () => document.getElementById('modal-prices').classList.contains('open');
+
+function openPriceUpdate() {
+  const targets = collectPriceTargets();
+  const running = !!(priceJob && priceJob.running);
+  const placeholder = type => type === 'Crypto' ? 'BTC o bitcoin' : type === 'ETF' ? 'VWCE.DE' : type === 'Stock' ? 'AAPL' : 'TICKER.XX';
+
+  let html = '', lastKind = null;
+  targets.forEach(t => {
+    if (t.kind !== lastKind) {
+      if (t.kind === 'watch') html += '<div class="price-section">👁 Radar · activos en seguimiento</div>';
+      lastKind = t.kind;
+    }
+    const bg = TYPE_COLORS[t.type] || '#1e293b';
+    const col = TYPE_TEXT[t.type] || '#94a3b8';
+    if (t.manual) {
+      html += '<div class="price-row" data-key="' + escAttr(t.key) + '" data-manual="1">' +
+        '<span class="price-status">—</span>' +
+        '<span class="price-row-name" title="' + escAttr(t.name) + '" style="color:var(--text3)">' + esc(t.name) + '</span>' +
+        '<span class="price-row-type" style="background:#1a2540;color:var(--text3)">Manual</span>' +
+        '<input class="price-ticker-inp" disabled placeholder="Precio manual" style="opacity:0.35;cursor:not-allowed">' +
+        '<span class="price-row-res"></span></div>';
+    } else {
+      html += '<div class="price-row" data-key="' + escAttr(t.key) + '" data-isin="' + escAttr(t.isin) + '">' +
+        '<span class="price-status">—</span>' +
+        '<span class="price-row-name" title="' + escAttr(t.name) + '">' + esc(t.name) + '</span>' +
+        '<span class="price-row-type" style="background:' + bg + ';color:' + col + '">' + esc(t.type) + '</span>' +
+        '<input class="price-ticker-inp" value="' + escAttr(t.ticker) + '" placeholder="' + placeholder(t.type) + '"' +
+          ' autocapitalize="off" autocorrect="off" spellcheck="false" onchange="onPriceTickerChange(this)"' + (running ? ' disabled' : '') + '>' +
+        '<span class="price-row-res"></span></div>';
+    }
   });
 
-  const skip = items.filter(it => !it.raw);
-  skip.forEach(it => { it.row.querySelector('.price-status').textContent = '—'; });
+  const box = document.getElementById('price-rows');
+  box.innerHTML = html || '<p style="color:var(--text3);font-size:13px">No hay posiciones</p>';
+  priceRowEls = new Map();
+  box.querySelectorAll('.price-row').forEach(r => priceRowEls.set(r.dataset.key, r));
+  if (priceJob) priceJob.items.forEach(it => paintPriceRow(it.key));
+  document.getElementById('modal-prices').classList.add('open');
+  paintPriceJobUI();
+}
 
-  const cryptoItems = items.filter(it => it.raw && it.type === 'Crypto');
-  const marketItems = items.filter(it => it.raw && it.type !== 'Crypto');
-  marketItems.forEach(it => { it.row.querySelector('.price-status').textContent = '⏳'; });
-  cryptoItems.forEach(it => { it.row.querySelector('.price-status').textContent = '⏳'; });
+// Closing never stops the job — it just hides the view.
+function closePriceModal() {
+  closeModal('modal-prices');
+  paintPriceJobUI();
+}
 
-  let ok = 0, fail = 0;
-  const updates = [];
-
-  try {
-    // 1) Fetch every ticker's native-currency price concurrently — each one
-    // isolated, so one bad/delisted symbol can't fail the others.
-    const tickers = marketItems.map(it => it.raw);
-    const settled = await mapWithConcurrency(tickers, 5, t => fetchYahooChartPrice(t));
-    const quoteMap = {};
-    const quoteErr = {};
-    settled.forEach((res, i) => {
-      if (res.status === 'fulfilled') quoteMap[tickers[i]] = res.value;
-      else quoteErr[tickers[i]] = res.reason?.message || 'Error';
+// Tickers are saved as soon as they are typed (not only after a successful fetch).
+function setTargetTicker(key, ticker) {
+  let changed = false;
+  if (key.startsWith('w:')) {
+    const w = watchlist.find(x => 'w:' + x.id === key);
+    if (w && (w.ticker || '') !== ticker) { w.ticker = ticker; changed = true; }
+  } else {
+    txs.forEach(tx => {
+      if ((tx.isin || tx.id) === key && (tx.priceTicker || '') !== ticker) { tx.priceTicker = ticker; changed = true; }
     });
-
-    // 2) Work out which FX pairs are actually needed, then fetch them all
-    // concurrently too (also isolated per currency).
-    const neededCurrencies = new Set();
-    marketItems.forEach(it => {
-      const q = quoteMap[it.raw];
-      if (!q) return;
-      const { effectiveCurrency } = gbxAdjust(it.raw, q.price, q.currency);
-      if (effectiveCurrency !== 'EUR') neededCurrencies.add(effectiveCurrency);
-    });
-    const currencyList = [...neededCurrencies];
-    const fxSettled = await mapWithConcurrency(currencyList, 5, c => fetchYahooChartPrice(c + 'EUR=X'));
-    fxSettled.forEach((res, i) => {
-      if (res.status === 'fulfilled') fxRateCache[currencyList[i]] = res.value.price;
-    });
-
-    // 3) Apply results per row
-    marketItems.forEach(it => {
-      const statusEl = it.row.querySelector('.price-status');
-      const priceEl = it.row.querySelector('[id^="ppr-"]');
-      const q = quoteMap[it.raw];
-      if (!q) {
-        statusEl.textContent = '❌';
-        if (priceEl) priceEl.textContent = quoteErr[it.raw] || 'Sin precio';
-        fail++;
-        return;
-      }
-      const { rawPrice, effectiveCurrency } = gbxAdjust(it.raw, q.price, q.currency);
-      const rate = effectiveCurrency === 'EUR' ? 1 : fxRateCache[effectiveCurrency];
-      if (!rate) {
-        statusEl.textContent = '❌';
-        if (priceEl) priceEl.textContent = 'Sin cambio ' + effectiveCurrency;
-        fail++;
-        return;
-      }
-      const priceEur = parseFloat((rawPrice * rate).toFixed(4));
-      const converted = q.currency !== 'EUR';
-      statusEl.textContent = '✅';
-      const fmtPrice = '€' + priceEur.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-      const fxBadge = converted
-        ? ` <span style="font-size:9px;background:#1e3a2f;color:#34d399;border-radius:3px;padding:1px 4px">${q.currency}→EUR ×${rate.toFixed(4)}</span>`
-        : '';
-      if (priceEl) priceEl.innerHTML = fmtPrice + fxBadge;
-      updates.push({ key: it.key, price: priceEur, ticker: it.raw });
-      ok++;
-    });
-  } catch (e) {
-    marketItems.forEach(it => {
-      it.row.querySelector('.price-status').textContent = '❌';
-      const priceEl = it.row.querySelector('[id^="ppr-"]');
-      if (priceEl) priceEl.textContent = e.message || 'Error';
-    });
-    fail += marketItems.length;
   }
+  return changed;
+}
+function onPriceTickerChange(inp) {
+  const row = inp.closest('.price-row');
+  if (row && setTargetTicker(row.dataset.key, inp.value.trim())) save();
+}
 
-  // Crypto batch (independent of Yahoo — CoinGecko has its own reliable CORS support)
-  if (cryptoItems.length) {
-    try {
-      const cgIds = cryptoItems.map(it => resolveCryptoId(it.raw));
-      const priceMap = await fetchCoinGeckoBatch(cgIds);
-      cryptoItems.forEach((it, i) => {
-        const cgId = cgIds[i];
-        const statusEl = it.row.querySelector('.price-status');
-        const priceEl = it.row.querySelector('[id^="ppr-"]');
-        const price = priceMap[cgId];
-        if (price === undefined) {
-          statusEl.textContent = '❌';
-          if (priceEl) priceEl.textContent = 'ID no encontrado';
-          fail++;
-          return;
-        }
-        if (it.inp) it.inp.value = cgId;
-        const priceEur = parseFloat(price.toFixed(6));
-        statusEl.textContent = '✅';
-        if (priceEl) priceEl.textContent = '€' + priceEur.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
-        updates.push({ key: it.key, price: priceEur, ticker: cgId });
-        ok++;
-      });
-    } catch (e) {
-      cryptoItems.forEach(it => {
-        it.row.querySelector('.price-status').textContent = '❌';
-        const priceEl = it.row.querySelector('[id^="ppr-"]');
-        if (priceEl) priceEl.textContent = e.message || 'Error';
-      });
-      fail += cryptoItems.length;
+function paintPriceRow(key) {
+  const row = priceRowEls.get(key);
+  const it = priceJob && priceJob.items.get(key);
+  if (!row || !it) return;
+  row.querySelector('.price-status').textContent = PRICE_ICON[it.status] || '—';
+  const res = row.querySelector('.price-row-res');
+  res.innerHTML = it.html || '';
+  res.style.color = it.status === 'fail' ? '#f87171' : '';
+  const inp = row.querySelector('.price-ticker-inp');
+  if (inp && !row.dataset.manual && it.status === 'ok' && it.ticker && inp.value !== it.ticker) inp.value = it.ticker;
+}
+
+function priceJobStats(job) {
+  const s = { ok: 0, fail: 0, skip: 0, run: 0, noProxy: 0 };
+  job.items.forEach(it => {
+    if (s[it.status] !== undefined) s[it.status]++;
+    if (it.status === 'fail' && it.html === NO_PROXY_MSG) s.noProxy++;
+  });
+  s.done = s.ok + s.fail;
+  s.total = s.done + s.run;
+  return s;
+}
+function priceSummaryText(s) {
+  return s.ok + ' actualizado' + (s.ok !== 1 ? 's' : '') +
+    (s.fail ? ' · ' + s.fail + ' con error' : '') +
+    (s.skip ? ' · ' + s.skip + ' sin ticker' : '');
+}
+
+function paintPriceJobUI() {
+  const job = priceJob;
+  const running = !!(job && job.running);
+  const s = job ? priceJobStats(job) : null;
+  const open = priceModalOpen();
+  const $ = id => document.getElementById(id);
+  const proxyLink = '<button class="plan-link" onclick="closePriceModal();goTo(\'data\')">Configurar proxy propio →</button>';
+
+  $('btn-fetch-prices').disabled = running;
+  $('btn-fetch-prices').textContent = running ? 'Actualizando… ' + s.done + '/' + s.total : 'Actualizar todos';
+  $('btn-autosearch').disabled = running;
+  $('btn-stop-prices').style.display = running ? '' : 'none';
+  $('btn-retry-prices').style.display = (!running && s && s.fail) ? '' : 'none';
+  if (!running && s && s.fail) $('btn-retry-prices').textContent = '↻ Reintentar fallidos (' + s.fail + ')';
+  $('btn-close-prices').textContent = running ? 'Cerrar · sigue en 2º plano' : 'Cerrar';
+  priceRowEls.forEach(row => {
+    const inp = row.querySelector('.price-ticker-inp');
+    if (inp && !row.dataset.manual) inp.disabled = running;
+  });
+
+  let sum;
+  if (running) {
+    sum = 'Consultando precios… ' + s.done + ' de ' + s.total + '. Puedes cerrar esta ventana: seguirá en segundo plano.';
+  } else if (job) {
+    sum = esc(priceSummaryText(s));
+    if (s.noProxy) sum += '<br><span style="color:#fbbf24">Los proxies públicos gratuitos están caídos o saturados.</span> ' + proxyLink;
+  } else {
+    sum = getOwnProxy()
+      ? '⚡ Proxy propio activo'
+      : '<span style="color:#fbbf24">Sin proxy propio: se usan proxies públicos, lentos y poco fiables.</span> ' + proxyLink;
+  }
+  if (job && job.note) sum += '<br>' + esc(job.note);
+  $('price-summary').innerHTML = sum;
+
+  // Floating pill, shown only while the modal is closed
+  const pill = $('price-pill');
+  if (running && !open) {
+    pill.innerHTML = '<span class="spin">↻</span> Actualizando precios ' + s.done + '/' + s.total +
+      '<span class="bar" style="width:' + (s.total ? Math.round(s.done / s.total * 100) : 0) + '%"></span>';
+    pill.classList.add('show');
+  } else if (job && !running && !open && job.pillUntil > Date.now()) {
+    pill.innerHTML = (s.fail ? '⚠️ ' : '✓ ') + esc(priceSummaryText(s));
+    pill.classList.add('show');
+  } else {
+    pill.classList.remove('show');
+  }
+}
+
+/* ── Job ───────────────────────────────────────────────────────────────── */
+function startPriceUpdate(onlyFailed) {
+  if (priceJob && priceJob.running) return;
+  const prev = priceJob;
+  const targets = collectPriceTargets().filter(t => !t.manual);
+  let tickersChanged = false;
+  targets.forEach(t => {
+    const row = priceRowEls.get(t.key);
+    const inp = row && row.querySelector('.price-ticker-inp');
+    if (inp) { t.ticker = inp.value.trim(); if (setTargetTicker(t.key, t.ticker)) tickersChanged = true; }
+  });
+  if (tickersChanged) save();
+  if (onlyFailed && prev) {
+    startPriceJob(targets.filter(t => { const it = prev.items.get(t.key); return it && it.status === 'fail'; }), prev);
+  } else {
+    startPriceJob(targets, null);
+  }
+}
+
+function stopPriceUpdate() {
+  if (priceJob && priceJob.running) { priceJob.cancelled = true; priceJob.note = 'Deteniendo…'; paintPriceJobUI(); }
+}
+
+function startPriceJob(targets, carry) {
+  if (priceJob && priceJob.running) return false;
+  const job = { running: true, cancelled: false, items: new Map(), results: [], note: '', pillUntil: 0 };
+  if (carry) carry.items.forEach((it, k) => job.items.set(k, { ...it, fresh: false }));
+  targets.forEach(t => job.items.set(t.key, { ...t, status: 'idle', html: '', fresh: true }));
+  priceJob = job;
+  priceRowEls.forEach(row => {
+    row.querySelector('.price-status').textContent = '—';
+    row.querySelector('.price-row-res').innerHTML = '';
+  });
+  job.items.forEach(it => paintPriceRow(it.key));
+  paintPriceJobUI();
+  runPriceJob(job)
+    .catch(e => { console.error('Price job error:', e); job.note = 'Error inesperado: ' + ((e && e.message) || e); })
+    .finally(() => finishPriceJob(job));
+  return true;
+}
+
+function setPriceItem(it, status, html) {
+  it.status = status; it.html = html || '';
+  paintPriceRow(it.key);
+  paintPriceJobUI();
+}
+
+async function runPriceJob(job) {
+  const active = [...job.items.values()].filter(it => it.fresh);
+  active.forEach(it => { it.status = it.ticker ? 'run' : 'skip'; paintPriceRow(it.key); });
+  paintPriceJobUI();
+
+  const market = active.filter(it => it.ticker && it.type !== 'Crypto');
+  const crypto = active.filter(it => it.ticker && it.type === 'Crypto');
+  const byTicker = new Map();
+  market.forEach(it => { if (!byTicker.has(it.ticker)) byTicker.set(it.ticker, []); byTicker.get(it.ticker).push(it); });
+
+  const fx = makeFxResolver();
+  const pending = [];
+  const onQuote = (ticker, res) => pending.push(finalizeTicker(job, byTicker.get(ticker) || [], ticker, res, fx));
+
+  const cryptoP = crypto.length ? runCryptoJob(job, crypto) : Promise.resolve();
+  await fetchQuotes([...byTicker.keys()], onQuote, job);
+  await Promise.all(pending);
+  await cryptoP;
+}
+
+// Calls onQuote(ticker, { q } | { err }) once per ticker, as results arrive.
+async function fetchQuotes(tickers, onQuote, job) {
+  let rest = tickers.slice();
+  const own = getOwnProxy();
+  if (own) {
+    while (rest.length && !job.cancelled) {
+      const chunk = rest.slice(0, OWN_BATCH);
+      try {
+        const resp = await timedFetch(own + '/?symbols=' + encodeURIComponent(chunk.join(',')), OWN_TIMEOUT_MS);
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        const data = await resp.json();
+        if (!data || !data.quotes) throw new Error('respuesta inesperada');
+        chunk.forEach(t => {
+          const q = data.quotes[t];
+          onQuote(t, q && q.price !== undefined && q.price !== null ? { q } : { err: (q && q.error) || 'Sin precio' });
+        });
+        rest = rest.slice(chunk.length);
+      } catch (e) {
+        job.note = 'Tu proxy no respondió (' + ((e && e.message) || 'error') + ') — probando proxies públicos…';
+        paintPriceJobUI();
+        break;
+      }
     }
   }
-
-  if (updates.length > 0) {
-    updates.forEach(({ key, price, ticker }) => {
-      txs.forEach(tx => {
-        if ((tx.isin || tx.id) === key) {
-          tx.currentPrice = price;
-          tx.priceTicker = ticker;
-          tx.updatedAt = new Date().toISOString();
-        }
-      });
+  if (rest.length && !job.cancelled) {
+    resetPublicProxies();
+    await mapWithConcurrency(rest.slice(), 3, async t => {
+      if (job.cancelled) return;
+      let res;
+      try { res = { q: parseChartQuote(await fetchYahooPublic(chartPath(t))) }; }
+      catch (e) { res = { err: (e && e.message) || 'Error' }; }
+      rest = rest.filter(x => x !== t);
+      onQuote(t, res);
     });
-    save();
-    recordSnapshot();
-    renderPortfolio();
-    if (document.getElementById('page-table')?.classList.contains('active')) renderTable();
+  }
+  if (job.cancelled) {
+    rest.forEach(t => onQuote(t, { err: 'Detenido' }));
+    job.note = 'Actualización detenida.';
+  }
+}
+
+async function finalizeTicker(job, items, ticker, res, fx) {
+  if (res.err) { items.forEach(it => setPriceItem(it, 'fail', esc(res.err))); return; }
+  const q = res.q;
+  const n = normCurrency(q.currency);
+  const rate = await fx(n.cur);
+  if (!rate) { items.forEach(it => setPriceItem(it, 'fail', 'Sin tipo de cambio ' + esc(n.cur))); return; }
+  const k = n.f * rate;
+  const priceEur = parseFloat((q.price * k).toFixed(4));
+  const extra = {
+    dayPct: q.prevClose > 0 ? (q.price / q.prevClose - 1) * 100 : null,
+    hi52: q.hi52 > 0 ? parseFloat((q.hi52 * k).toFixed(4)) : null,
+    lo52: q.lo52 > 0 ? parseFloat((q.lo52 * k).toFixed(4)) : null
+  };
+  const badge = n.cur !== 'EUR'
+    ? ' <span style="font-size:9px;background:#1e3a2f;color:#34d399;border-radius:3px;padding:1px 4px">' + esc(n.cur) + '→EUR ×' + rate.toFixed(4) + '</span>'
+    : '';
+  items.forEach(it => {
+    recordPriceResult(job, it, priceEur, ticker, extra);
+    setPriceItem(it, 'ok', fmtPx(priceEur) + badge);
+  });
+}
+
+async function runCryptoJob(job, items) {
+  try {
+    const ids = items.map(it => resolveCryptoId(it.ticker));
+    const map = await fetchCoinGeckoBatch(ids);
+    items.forEach((it, i) => {
+      const r = map[ids[i]];
+      if (!r) { setPriceItem(it, 'fail', 'ID no encontrado'); return; }
+      const priceEur = parseFloat(r.price.toFixed(6));
+      it.ticker = ids[i];
+      recordPriceResult(job, it, priceEur, ids[i], { dayPct: r.chg });
+      setPriceItem(it, 'ok', '€' + priceEur.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 6 }));
+    });
+  } catch (e) {
+    items.forEach(it => setPriceItem(it, 'fail', esc((e && e.message) || 'Error')));
+  }
+}
+
+function recordPriceResult(job, it, price, ticker, extra) {
+  const r = { key: it.key, kind: it.kind, price, ticker, extra: extra || null, at: new Date().toISOString() };
+  job.results.push(r);
+  applyPriceResult(r);
+  if (!priceFlushTimer) priceFlushTimer = setTimeout(() => { priceFlushTimer = null; flushPrices(false); }, 2500);
+}
+
+function applyPriceResult(r) {
+  if (r.kind === 'watch') {
+    const w = watchlist.find(x => 'w:' + x.id === r.key);
+    if (!w) return;
+    w.price = r.price; w.priceAt = r.at; w.ticker = r.ticker;
+    if (r.extra) ['dayPct', 'hi52', 'lo52'].forEach(f => { if (r.extra[f] !== null && r.extra[f] !== undefined) w[f] = r.extra[f]; });
+    if (w.addedPrice === undefined || w.addedPrice === null) w.addedPrice = r.price;
+  } else {
+    txs.forEach(tx => {
+      if ((tx.isin || tx.id) === r.key) { tx.currentPrice = r.price; tx.priceTicker = r.ticker; tx.updatedAt = r.at; }
+    });
+  }
+}
+
+// Partial results are saved while the job runs, so nothing is lost if the app is closed midway.
+function flushPrices(final) {
+  save();
+  recordSnapshot();
+  const active = id => { const el = document.getElementById('page-' + id); return !!el && el.classList.contains('active'); };
+  if (active('portfolio')) renderPortfolio();
+  if (active('watch')) renderWatch();
+  if (final) {
+    // don't re-render the table under the user's cursor
+    if (active('table') && !document.getElementById('page-table').contains(document.activeElement)) renderTable();
+    updateWatchNavBadge();
+  }
+}
+
+function finishPriceJob(job) {
+  if (priceFlushTimer) { clearTimeout(priceFlushTimer); priceFlushTimer = null; }
+  job.items.forEach(it => { if (it.status === 'run') { it.status = 'fail'; it.html = 'Detenido'; paintPriceRow(it.key); } });
+  // Re-apply everything: a cloud sync landing mid-run may have replaced the in-memory data.
+  job.results.forEach(applyPriceResult);
+  if (job.results.length) flushPrices(true);
+  job.running = false;
+  if (job.note === 'Deteniendo…') job.note = 'Actualización detenida.';
+  const s = priceJobStats(job);
+  if (!priceModalOpen()) {
+    job.pillUntil = Date.now() + 6000;
+    setTimeout(paintPriceJobUI, 6100);
+    if (s.noProxy) toast('⚠️ Precios: los proxies públicos no responden');
+  }
+  paintPriceJobUI();
+}
+
+/* ── Auto-search tickers by ISIN ───────────────────────────────────────── */
+async function autoSearchTickers() {
+  if (priceJob && priceJob.running) return;
+  const rows = [...priceRowEls.values()].filter(row => {
+    const inp = row.querySelector('.price-ticker-inp');
+    return !row.dataset.manual && row.dataset.isin && inp && !inp.value.trim();
+  });
+  const summaryEl = document.getElementById('price-summary');
+  if (!rows.length) { summaryEl.textContent = 'No hay posiciones con ISIN y sin ticker.'; return; }
+  const btn = document.getElementById('btn-autosearch');
+  btn.disabled = true; btn.textContent = '🔍 Buscando…';
+  rows.forEach(row => { row.querySelector('.price-status').textContent = '🔍'; });
+  resetPublicProxies();
+
+  let found = 0, fail = 0, noProxy = false, changed = false;
+  await mapWithConcurrency(rows, 3, async row => {
+    const statusEl = row.querySelector('.price-status');
+    try {
+      const sym = await searchYahooTicker(row.dataset.isin);
+      row.querySelector('.price-ticker-inp').value = sym;
+      if (setTargetTicker(row.dataset.key, sym)) changed = true;
+      statusEl.textContent = '✅'; found++;
+    } catch (e) {
+      if (e && e.message === NO_PROXY_MSG) noProxy = true;
+      statusEl.textContent = '❓'; fail++;
+    }
+  });
+  if (changed) save();
+  summaryEl.innerHTML = 'Auto-búsqueda: ' + found + ' ticker' + (found !== 1 ? 's' : '') + ' encontrado' + (found !== 1 ? 's' : '') +
+    (fail ? ' · ' + fail + ' sin resultado' : '') +
+    (noProxy ? '<br><span style="color:#fbbf24">Los proxies públicos no responden.</span> <button class="plan-link" onclick="closePriceModal();goTo(\'data\')">Configurar proxy propio →</button>' : '');
+  btn.disabled = false; btn.textContent = '🔍 Auto-buscar';
+}
+
+/* ── Own proxy settings (Datos) ────────────────────────────────────────── */
+function renderProxySettings() {
+  const inp = document.getElementById('proxy-url');
+  if (inp && document.activeElement !== inp) inp.value = getOwnProxy();
+  const st = document.getElementById('proxy-status');
+  if (st && !st.dataset.busy) {
+    st.innerHTML = getOwnProxy()
+      ? '<span style="color:#34d399">⚡ Proxy propio configurado</span>'
+      : '<span style="color:#fbbf24">Sin configurar — se usan proxies públicos (poco fiables)</span>';
+  }
+}
+
+async function saveProxyUrl() {
+  const inp = document.getElementById('proxy-url');
+  const st = document.getElementById('proxy-status');
+  let url = inp.value.trim().replace(/\/+$/, '');
+  if (!url) {
+    localStorage.removeItem(PROXY_KEY); save(); renderProxySettings();
+    toast('Proxy propio desactivado');
+    return;
+  }
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  if (!/^https:\/\/[^\s\/]+\.[^\s\/]+/i.test(url)) { st.innerHTML = '<span style="color:#f87171">⚠ La URL debe empezar por https://</span>'; return; }
+  inp.value = url;
+  st.dataset.busy = '1';
+  st.textContent = 'Probando…';
+  const t0 = Date.now();
+  try {
+    const resp = await timedFetch(url + '/?symbols=AAPL', OWN_TIMEOUT_MS);
+    const data = await resp.json();
+    const q = data && data.quotes && data.quotes.AAPL;
+    if (!q) throw new Error('la URL responde, pero no es el proxy de precios');
+    localStorage.setItem(PROXY_KEY, url); save();
+    st.innerHTML = q.price !== undefined
+      ? '<span style="color:#34d399">✓ Funciona · AAPL ' + esc(String(q.price)) + ' ' + esc(q.currency || '') + ' · ' + (Date.now() - t0) + ' ms</span>'
+      : '<span style="color:#fbbf24">Guardado. El proxy responde, pero Yahoo devolvió: ' + esc(q.error || 'sin precio') + '. Prueba de nuevo en un minuto.</span>';
+    toast('⚡ Proxy propio guardado');
+  } catch (e) {
+    st.innerHTML = '<span style="color:#f87171">✗ No funciona: ' + esc((e && e.message) || 'error') + '. No se ha guardado.</span>';
+  }
+  delete st.dataset.busy;
+}
+
+async function copyWorkerCode() {
+  const code = document.getElementById('worker-src').textContent.replace(/^\n/, '');
+  try { await navigator.clipboard.writeText(code); toast('✓ Código copiado'); }
+  catch (_) {
+    const pre = document.getElementById('worker-code');
+    pre.style.display = 'block'; pre.textContent = code;
+    const range = document.createRange(); range.selectNodeContents(pre);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    toast('Selecciona y copia el código');
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RADAR (watchlist): assets you're considering for the future.
+   Flow: Radar → Plan → Cartera.
+   ═══════════════════════════════════════════════════════════ */
+const WATCH_PRIOS = {
+  high: { label: 'Alta',  ord: 0, style: 'background:rgba(239,68,68,0.15);color:#f87171' },
+  mid:  { label: 'Media', ord: 1, style: 'background:rgba(251,191,36,0.15);color:#fbbf24' },
+  low:  { label: 'Baja',  ord: 2, style: 'background:var(--bg3);color:var(--text3)' }
+};
+const WATCH_SORTS = [
+  { id: 'priority', label: 'Prioridad' },
+  { id: 'target',   label: 'Cerca del objetivo' },
+  { id: 'since',    label: 'Desde que lo sigo' },
+  { id: 'day',      label: 'Hoy' }
+];
+const WATCH_NEAR_PCT = 5; // "cerca" = within 5% above the target price
+let watchSort = 'priority';
+let editingWatchId = null;
+
+// % the current price is above (+) or below (−) the buy target; null if unknown
+function watchDist(w) { return w.target > 0 && w.price > 0 ? (w.price / w.target - 1) * 100 : null; }
+function watchInZone(w) { const d = watchDist(w); return d !== null && d <= 0; }
+function watchSince(w) { return w.addedPrice > 0 && w.price > 0 ? (w.price / w.addedPrice - 1) * 100 : null; }
+const pctCls = p => p > 0.0499 ? 'up' : p < -0.0499 ? 'down' : '';
+
+function updateWatchNavBadge() {
+  const badge = document.getElementById('nav-watch-badge');
+  if (badge) badge.style.display = watchlist.some(watchInZone) ? 'block' : 'none';
+}
+
+function setWatchSort(id) { watchSort = id; renderWatch(); }
+
+function renderWatch() {
+  const el = document.getElementById('watch-content');
+  if (!el) return;
+  const inZone = watchlist.filter(watchInZone).length;
+  const near = watchlist.filter(w => { const d = watchDist(w); return d !== null && d > 0 && d <= WATCH_NEAR_PCT; }).length;
+  const noPrice = watchlist.filter(w => !(w.price > 0)).length;
+  document.getElementById('watch-subtitle').textContent = watchlist.length
+    ? watchlist.length + ' activo' + (watchlist.length !== 1 ? 's' : '') + ' en seguimiento' + (inZone ? ' · ' + inZone + ' en zona de compra' : '')
+    : 'Activos que te interesan para el futuro';
+
+  let html = '<div style="display:flex;align-items:center;gap:4px;margin-bottom:8px"><span style="font-size:11px;color:var(--text3)">¿Cómo funciona esta pestaña?</span>' + infoBtn('i-watch') + '</div>';
+  html += infoBox('i-watch',
+    'El <b>Radar</b> es la antesala de tu cartera: acciones y ETFs que <b>todavía no has decidido comprar</b>. No cuentan en el valor ni en el análisis de la cartera.<br>' +
+    '<b>Precio objetivo</b>: el precio al que te gustaría entrar. Cuando la cotización baja hasta ahí, la tarjeta se marca <b>EN ZONA DE COMPRA</b> y aparece un punto verde en el icono del Radar.<br>' +
+    '<b>Desde que lo sigo</b>: variación desde el primer precio registrado al añadirlo — te dice qué habría pasado si hubieras comprado ese día.<br>' +
+    '<b>Rango 52 semanas</b>: dónde está el precio entre el mínimo y el máximo del último año (la marca ámbar es tu objetivo).<br>' +
+    '<b>Tesis</b>: anota por qué te interesa; es lo primero que querrás releer antes de comprar.<br>' +
+    '<b>🗓️ Planificar</b>: cuando te decidas, crea la inversión planificada con los datos ya rellenados. De ahí pasa a la cartera al marcarla como hecha.<br>' +
+    'Los precios se actualizan junto con los de la cartera (botón 🔄 Precios).');
+
+  if (!watchlist.length) {
+    html += '<div class="empty"><div style="font-size:36px;margin-bottom:8px">👁</div>' +
+      '<p style="color:#f1f5f9;font-weight:600">Tu radar está vacío</p>' +
+      '<p style="font-size:12px;color:var(--text3);margin-top:4px">Añade acciones o ETFs que quieras vigilar antes de decidir si entran en tu cartera</p></div>';
+    el.innerHTML = html;
+    updateWatchNavBadge();
+    return;
   }
 
-  const summary = `${ok} actualizado${ok !== 1 ? 's' : ''} en EUR` +
-    (fail > 0 ? ` · ${fail} con error` : '') +
-    (skip.length > 0 ? ` · ${skip.length} sin ticker` : '');
-  summaryEl.textContent = summary;
+  html += '<div class="plan-summary">' +
+    '<div class="plan-sum-card"><div class="plan-sum-label">En seguimiento</div><div class="plan-sum-val">' + watchlist.length + '</div></div>' +
+    '<div class="plan-sum-card" style="' + (inZone ? 'border-color:rgba(16,185,129,0.5)' : '') + '"><div class="plan-sum-label">En zona de compra</div><div class="plan-sum-val" style="' + (inZone ? 'color:#34d399' : '') + '">' + inZone + '</div></div>' +
+    '<div class="plan-sum-card"><div class="plan-sum-label">Cerca (≤' + WATCH_NEAR_PCT + '%)</div><div class="plan-sum-val">' + near + '</div></div>' +
+    '<div class="plan-sum-card"><div class="plan-sum-label">Sin precio</div><div class="plan-sum-val" style="' + (noPrice ? 'color:#fbbf24' : '') + '">' + noPrice + '</div></div>' +
+    '</div>';
+
+  html += '<div class="filts">';
+  WATCH_SORTS.forEach(s => {
+    const on = watchSort === s.id;
+    html += '<button class="filt' + (on ? ' on' : '') + '" style="' + (on ? 'background:var(--accent);color:#fff' : '') + '" onclick="setWatchSort(\'' + s.id + '\')">' + s.label + '</button>';
+  });
+  html += '</div>';
+
+  const last = v => v === null ? Infinity : v;
+  const prio = w => (WATCH_PRIOS[w.priority] || WATCH_PRIOS.mid).ord;
+  const sorted = [...watchlist].sort((a, b) => {
+    if (watchSort === 'target') return last(watchDist(a)) - last(watchDist(b));
+    if (watchSort === 'since') return last(watchSince(b) === null ? null : -watchSince(b)) - last(watchSince(a) === null ? null : -watchSince(a));
+    if (watchSort === 'day') {
+      const da = typeof a.dayPct === 'number' ? -a.dayPct : Infinity, db = typeof b.dayPct === 'number' ? -b.dayPct : Infinity;
+      return da - db;
+    }
+    return (watchInZone(b) - watchInZone(a)) || (prio(a) - prio(b)) || String(a.name).localeCompare(String(b.name));
+  });
+
+  sorted.forEach(w => {
+    const d = watchDist(w), since = watchSince(w), zone = watchInZone(w);
+    const pr = WATCH_PRIOS[w.priority] || WATCH_PRIOS.mid;
+    const tc = typeColors[w.type] || '#6b7280';
+    const typeLabel = (TYPES.find(t => t.id === w.type) || {}).label || w.type;
+    const posKey = findPositionKey(w.isin, w.name);
+    const hasPlan = plannedInvestments.some(p => (w.isin && p.isin === w.isin) || p.name === w.name);
+
+    let badges = '<span class="plan-badge" style="background:' + tc + '26;color:' + tc + '">' + esc(typeLabel).toUpperCase() + '</span>' +
+      '<span class="plan-badge" style="' + pr.style + '">PRIORIDAD ' + pr.label.toUpperCase() + '</span>';
+    if (zone) badges += '<span class="plan-badge action-buy">🎯 EN ZONA DE COMPRA</span>';
+    else if (d !== null && d <= WATCH_NEAR_PCT) badges += '<span class="plan-badge soon">CERCA DEL OBJETIVO</span>';
+    if (hasPlan) badges += '<span class="plan-badge pending">PLANIFICADA</span>';
+    if (posKey) badges += '<span class="plan-badge action-other">YA EN CARTERA</span>';
+
+    let targetLine = '';
+    if (w.target > 0) {
+      let rel = '';
+      if (zone) rel = ' · <b style="color:#34d399">' + Math.abs(d).toFixed(1).replace('.', ',') + '% por debajo</b>';
+      else if (d !== null) rel = ' · le falta bajar un ' + ((1 - w.target / w.price) * 100).toFixed(1).replace('.', ',') + '%';
+      targetLine = '<span>🎯 Objetivo ' + fmtPx(w.target) + rel + '</span>';
+    }
+
+    let range = '';
+    if (w.hi52 > 0 && w.lo52 > 0 && w.hi52 > w.lo52 && w.price > 0) {
+      const pos = v => Math.max(0, Math.min(100, (v - w.lo52) / (w.hi52 - w.lo52) * 100));
+      const fromHi = (w.price / w.hi52 - 1) * 100;
+      range = '<div class="w-range"><span>' + fmtN(w.lo52) + '</span><div class="w-range-bar">' +
+        (w.target > 0 && w.target >= w.lo52 && w.target <= w.hi52 ? '<b style="left:' + pos(w.target).toFixed(1) + '%" title="Objetivo"></b>' : '') +
+        '<i style="left:' + pos(w.price).toFixed(1) + '%"></i></div><span>' + fmtN(w.hi52) + '</span></div>' +
+        '<div class="w-range-cap">Rango 52 semanas · ' + (fromHi < -0.05 ? fmtPct(fromHi) + ' desde máximo' : 'en máximos') + '</div>';
+    }
+
+    html += '<div class="watch-card' + (zone ? ' zone' : '') + '">' +
+      '<div style="min-width:0;flex:1">' +
+        '<div class="plan-name">' + esc(w.name) + '</div>' +
+        '<div class="plan-name" style="margin-top:4px;font-weight:400">' + badges + '</div>' +
+        '<div class="plan-meta">' +
+          (w.isin ? '<span class="mono">' + esc(w.isin) + '</span>' : '') +
+          (w.ticker ? '<span class="mono">' + esc(w.ticker) + '</span>' : '<span style="color:#fbbf24">sin ticker — no se puede actualizar el precio</span>') +
+          '<span>en radar desde ' + fmtDate(w.addedAt) + '</span>' +
+        '</div>' +
+        (targetLine || w.amount > 0 ? '<div class="plan-meta">' + targetLine + (w.amount > 0 ? '<span>Importe previsto ' + fmt(w.amount) + '</span>' : '') + '</div>' : '') +
+        range +
+        (w.notes ? '<div class="plan-notes">' + esc(w.notes) + '</div>' : '') +
+        (posKey ? '<div class="plan-meta">' + positionLinkHtml(posKey) + '</div>' : '') +
+      '</div>' +
+      '<div class="plan-actions">' +
+        '<div style="text-align:right">' +
+          '<div class="plan-amount">' + (w.price > 0 ? fmtPx(w.price) : '—') + '</div>' +
+          (typeof w.dayPct === 'number' ? '<div class="w-chg ' + pctCls(w.dayPct) + '">hoy ' + fmtPct(w.dayPct) + '</div>' : '') +
+          (since !== null ? '<div class="w-chg ' + pctCls(since) + '" title="Desde ' + fmtPx(w.addedPrice) + '">desde alta ' + fmtPct(since) + '</div>' : '') +
+          (w.priceAt ? '<div class="w-chg" style="color:var(--text3);font-weight:400">' + fmtDate(w.priceAt) + '</div>' : '') +
+        '</div>' +
+        '<div class="plan-btns">' +
+          '<button class="plan-btn done" onclick="planFromWatch(\'' + w.id + '\')" title="Crear inversión planificada">🗓️ Planificar</button>' +
+          '<button class="plan-btn" onclick="openWatchForm(\'' + w.id + '\')" aria-label="Editar">✎</button>' +
+          '<button class="plan-btn del" onclick="requestDeleteWatch(\'' + w.id + '\')" aria-label="Eliminar">🗑</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  });
+
+  el.innerHTML = html;
+  updateWatchNavBadge();
+}
+
+/* ── Create / edit ── */
+function openWatchForm(id) {
+  editingWatchId = id || null;
+  const w = id ? watchlist.find(x => x.id === id) : null;
+  document.getElementById('watch-form-title').textContent = w ? 'Editar activo del radar' : 'Añadir al radar';
+  document.getElementById('wf-type').innerHTML = TYPES.filter(t => ['ETF', 'Stock', 'Bond', 'Fund', 'Crypto', 'Other'].includes(t.id))
+    .map(t => '<option value="' + t.id + '">' + t.label + '</option>').join('');
+  document.getElementById('wf-name').value = w ? w.name : '';
+  document.getElementById('wf-isin').value = (w && w.isin) || '';
+  document.getElementById('wf-ticker').value = (w && w.ticker) || '';
+  document.getElementById('wf-type').value = (w && w.type) || 'ETF';
+  document.getElementById('wf-priority').value = (w && w.priority) || 'mid';
+  document.getElementById('wf-target').value = (w && w.target) || '';
+  document.getElementById('wf-amount').value = (w && w.amount) || '';
+  document.getElementById('wf-notes').value = (w && w.notes) || '';
+  document.getElementById('wf-hint').textContent = '';
+  document.getElementById('modal-watch-form').classList.add('open');
+}
+
+async function watchFormLookup() {
+  const hint = document.getElementById('wf-hint');
+  const isin = document.getElementById('wf-isin').value.trim().toUpperCase();
+  if (!isIsinFormat(isin)) { hint.textContent = '⚠ Escribe primero un ISIN válido (12 caracteres)'; return; }
+  const btn = document.getElementById('wf-lookup');
+  btn.disabled = true; hint.textContent = 'Buscando ticker…';
+  try {
+    resetPublicProxies();
+    const sym = await searchYahooTicker(isin);
+    document.getElementById('wf-ticker').value = sym;
+    hint.textContent = '↳ ticker encontrado: ' + sym + ' (comprueba que la bolsa es la que quieres)';
+  } catch (e) {
+    hint.textContent = e && e.message === NO_PROXY_MSG
+      ? '⚠ No se pudo buscar: los proxies públicos no responden (configura tu proxy en Datos)'
+      : '⚠ No se encontró ticker para ese ISIN — escríbelo a mano';
+  }
   btn.disabled = false;
-  btn.textContent = 'Actualizar todos';
+}
+
+function saveWatchForm() {
+  const hint = document.getElementById('wf-hint');
+  const name = document.getElementById('wf-name').value.trim();
+  if (!name) { hint.textContent = '⚠ Indica el nombre del activo'; return; }
+  const target = parseFloat(document.getElementById('wf-target').value);
+  const amount = parseFloat(document.getElementById('wf-amount').value);
+  const base = {
+    name,
+    isin: document.getElementById('wf-isin').value.trim().toUpperCase() || null,
+    ticker: document.getElementById('wf-ticker').value.trim(),
+    type: document.getElementById('wf-type').value,
+    priority: document.getElementById('wf-priority').value,
+    target: target > 0 ? target : null,
+    amount: amount > 0 ? amount : null,
+    notes: document.getElementById('wf-notes').value.trim(),
+    updatedAt: new Date().toISOString()
+  };
+  let item, needsPrice;
+  if (editingWatchId) {
+    const i = watchlist.findIndex(x => x.id === editingWatchId);
+    if (i < 0) return;
+    const tickerChanged = (watchlist[i].ticker || '') !== base.ticker;
+    item = watchlist[i] = { ...watchlist[i], ...base };
+    if (tickerChanged) { ['price', 'priceAt', 'dayPct', 'hi52', 'lo52', 'addedPrice'].forEach(f => delete item[f]); }
+    needsPrice = !!item.ticker && (tickerChanged || !(item.price > 0));
+    toast('✓ Radar actualizado');
+  } else {
+    item = { id: genId(), addedAt: today(), ...base };
+    watchlist.push(item);
+    needsPrice = !!item.ticker;
+    toast('👁 Añadido al radar');
+  }
+  save();
+  closeModal('modal-watch-form');
+  renderWatch();
+  // fetch its price right away, in the background
+  if (needsPrice && !(priceJob && priceJob.running)) startPriceJob([watchTarget(item)], null);
+}
+
+function requestDeleteWatch(id) {
+  const w = watchlist.find(x => x.id === id);
+  if (!w) return;
+  document.getElementById('confirm-title').textContent = 'Quitar del radar';
+  document.getElementById('confirm-msg').textContent = '"' + w.name + '" dejará de estar en seguimiento. Esta acción no se puede deshacer.';
+  document.getElementById('confirm-yes').onclick = () => {
+    watchlist = watchlist.filter(x => x.id !== id);
+    save(); closeModal('modal-confirm'); renderWatch();
+    toast('🗑️ Quitado del radar');
+  };
+  document.getElementById('modal-confirm').classList.add('open');
+}
+
+// Radar → Plan: opens the planned-investment form pre-filled from the radar item
+function planFromWatch(id) {
+  const w = watchlist.find(x => x.id === id);
+  if (!w) return;
+  openPlanForm();
+  document.getElementById('plan-form-title').textContent = 'Planificar compra desde el radar';
+  document.getElementById('pf-name').value = w.name;
+  document.getElementById('pf-isin').value = w.isin || w.ticker || '';
+  document.getElementById('pf-type').value = w.type || 'ETF';
+  document.getElementById('pf-action').value = 'buy';
+  document.getElementById('pf-amount').value = w.amount || '';
+  document.getElementById('pf-price').value = w.price > 0 ? w.price : '';
+  document.getElementById('pf-notes').value = (w.notes || '').slice(0, 140);
+  if (w.amount > 0 && w.price > 0) planFormRecalc('amount');
+  document.getElementById('pf-hint').textContent = '↳ datos tomados del radar · el activo seguirá en el radar hasta que lo quites';
 }
 
 init();
