@@ -279,6 +279,42 @@ select.form-input { appearance: auto; }
 
 .price-header-row span { font-size: 9px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
 
+/* RADAR · cost comparison */
+.cost-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12px; color: var(--text2); }
+.cost-controls .form-input { width: auto; padding: 7px 10px; font-size: 13px; }
+.cost-controls #wc-amount { width: 104px; }
+.cost-ref { font-size: 11px; color: var(--text3); margin: 0 0 10px; line-height: 1.6; }
+.cost-ref b { color: var(--text); }
+.cost-table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.cost-table th { text-align: left; font-size: 10px; font-weight: 700; color: var(--text3); padding: 8px 10px; border-bottom: 1px solid var(--border2); background: var(--bg3); white-space: nowrap; }
+.cost-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); font-size: 12px; vertical-align: top; }
+.cost-table tbody tr:last-child td { border-bottom: none; }
+.cost-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cost-table td.total { font-weight: 800; color: #f1f5f9; }
+.cost-table td.name .plan-link { font-size: 13px; text-align: left; }
+.cost-head { display: flex; gap: 4px; align-items: baseline; }
+.cost-rank { flex-shrink: 0; min-width: 18px; font-size: 11px; font-weight: 800; color: var(--text3); font-variant-numeric: tabular-nums; }
+.cost-sub { font-size: 10px; color: var(--text3); font-weight: 400; margin-top: 2px; white-space: normal; }
+.cost-table td.num .cost-sub { white-space: nowrap; }
+.btn-row { display: flex; gap: 8px; margin-top: 4px; }
+.btn-row > .btn + .btn { margin-top: 0; }
+.cost-bar { height: 3px; border-radius: 2px; background: var(--border2); margin-top: 6px; max-width: 220px; }
+.cost-bar i { display: block; height: 100%; border-radius: 2px; background: var(--accent2); }
+.cost-missing { font-size: 11px; color: var(--text3); margin-top: 10px; line-height: 1.9; }
+@media (max-width: 520px) {
+  .cost-table thead { display: none; }
+  .cost-table, .cost-table tbody { display: block; }
+  .cost-table tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .cost-table tbody tr:last-child { border-bottom: none; }
+  .cost-table td { padding: 0; border: none; }
+  .cost-table td.name { grid-column: 1 / -1; }
+  .cost-table td.num { text-align: left; white-space: normal; }
+  .cost-table td.num .cost-sub { white-space: normal; }
+  .cost-table td.num::before { content: attr(data-label); display: block; font-size: 9px; font-weight: 700; color: var(--text3); margin-bottom: 1px; }
+}
+#radar-data-section { scroll-margin-top: 60px; }
+.data-section p code { color: var(--accent2); font-size: 11px; }
+
 /* SPREADSHEET / TABLE VIEW */
 .table-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 .table-filters select {
@@ -538,10 +574,11 @@ details.plan-history[open] > summary::before { content:'▾ '; }
 
 <!-- RADAR (WATCHLIST) PAGE -->
 <div class="page" id="page-watch">
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px;gap:8px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:4px;gap:8px;flex-wrap:wrap">
     <h1>Radar</h1>
-    <div style="display:flex;gap:6px">
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button onclick="openPriceUpdate()" style="background:var(--bg3);border:1px solid var(--border2);color:var(--text2);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer">🔄 Precios</button>
+      <button onclick="goToRadarData()" title="Descargar o subir el radar (CSV / JSON)" style="background:var(--bg3);border:1px solid var(--border2);color:var(--text2);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer">⇅ Datos</button>
       <button onclick="openWatchForm()" style="background:var(--accent);border:none;color:#fff;border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;cursor:pointer">＋ Añadir</button>
     </div>
   </div>
@@ -576,7 +613,7 @@ details.plan-history[open] > summary::before { content:'▾ '; }
     </div>
     <div class="form-row">
       <div class="form-group">
-        <label class="form-label" for="wf-target">Precio objetivo (€) <span style="color:var(--text3)">(opcional)</span></label>
+        <label class="form-label" for="wf-target">Precio objetivo (€)</label>
         <input class="form-input" id="wf-target" type="number" step="0.0001" min="0" placeholder="Comprar por debajo de…">
       </div>
       <div class="form-group">
@@ -588,19 +625,48 @@ details.plan-history[open] > summary::before { content:'▾ '; }
         </select>
       </div>
     </div>
-    <div class="form-group">
-      <label class="form-label" for="wf-amount">Importe que invertirías (€) <span style="color:var(--text3)">(opcional)</span></label>
-      <input class="form-input" id="wf-amount" type="number" step="0.01" min="0" placeholder="1000.00">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="wf-amount">Importe previsto (€)</label>
+        <input class="form-input" id="wf-amount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="1000.00">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="wf-ter">TER (% anual)</label>
+        <input class="form-input" id="wf-ter" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.20">
+      </div>
     </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="wf-fee">Comisión de compra (€)</label>
+        <input class="form-input" id="wf-fee" type="number" inputmode="decimal" step="0.01" min="0" placeholder="1.00">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="wf-other">Otros costes (%)</label>
+        <input class="form-input" id="wf-other" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.25">
+      </div>
+    </div>
+    <p class="form-hint" style="margin:-6px 0 10px">Costes, todos opcionales. TER: gastos anuales de fondos y ETFs (una acción no tiene: pon 0). Otros costes: spread, cambio de divisa o tasas, en % del importe.</p>
     <div class="form-group">
       <label class="form-label" for="wf-notes">Tesis / por qué te interesa <span style="color:var(--text3)">(opcional)</span></label>
       <textarea class="form-input" id="wf-notes" rows="3" maxlength="400" placeholder="p. ej. diversificar hacia small caps; esperar a que baje el TER…" style="resize:vertical"></textarea>
     </div>
     <p class="form-hint" id="wf-hint"></p>
-    <div style="display:flex;gap:8px;margin-top:4px">
+    <div class="btn-row">
       <button class="btn btn-primary" onclick="saveWatchForm()">Guardar</button>
       <button class="btn btn-secondary" onclick="closeModal('modal-watch-form')">Cancelar</button>
     </div>
+  </div>
+</div>
+
+<!-- MODAL: Radar import (merge / replace) -->
+<div class="modal-overlay" id="modal-watch-import">
+  <div class="modal">
+    <h3>Subir datos al radar</h3>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:6px" id="watch-import-info"></p>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:16px">«Añadir y actualizar» conserva tu radar y solo cambia los datos que trae el archivo. «Reemplazar» borra el radar actual y deja solo lo del archivo.</p>
+    <button class="btn btn-primary" onclick="execWatchImport('merge')">Añadir y actualizar</button>
+    <button class="btn btn-secondary" onclick="execWatchImport('replace')">Reemplazar el radar</button>
+    <button class="btn btn-secondary" onclick="pendingWatchImport=null;closeModal('modal-watch-import')">Cancelar</button>
   </div>
 </div>
 
@@ -676,7 +742,7 @@ details.plan-history[open] > summary::before { content:'▾ '; }
       <input class="form-input" id="pf-notes" placeholder="p. ej. tras cobrar la nómina" maxlength="140">
     </div>
     <p class="form-hint" id="pf-hint"></p>
-    <div style="display:flex;gap:8px;margin-top:4px">
+    <div class="btn-row">
       <button class="btn btn-primary" onclick="savePlanForm()">Guardar</button>
       <button class="btn btn-secondary" onclick="closeModal('modal-plan-form')">Cancelar</button>
     </div>
@@ -709,7 +775,7 @@ details.plan-history[open] > summary::before { content:'▾ '; }
       </div>
     </div>
     <p class="form-hint" id="pd-hint"></p>
-    <div style="display:flex;gap:8px;margin-top:4px">
+    <div class="btn-row">
       <button class="btn btn-primary" onclick="confirmMarkDone()">Confirmar y mover a cartera</button>
       <button class="btn btn-secondary" onclick="closeModal('modal-plan-done')">Cancelar</button>
     </div>
@@ -721,7 +787,7 @@ details.plan-history[open] > summary::before { content:'▾ '; }
   <div class="modal" style="max-width:360px">
     <h3 id="confirm-title">¿Seguro?</h3>
     <p style="font-size:12px;color:var(--text2);margin-bottom:14px" id="confirm-msg"></p>
-    <div style="display:flex;gap:8px">
+    <div class="btn-row" style="margin-top:0">
       <button class="btn" id="confirm-yes" style="background:var(--red);color:#fff;border:none">Eliminar</button>
       <button class="btn btn-secondary" onclick="closeModal('modal-confirm')">Cancelar</button>
     </div>
@@ -744,16 +810,25 @@ details.plan-history[open] > summary::before { content:'▾ '; }
   </div>
   <div class="data-section">
     <h3>Exportar</h3>
-    <p>Descarga todas las transacciones</p>
+    <p>El JSON es la copia de seguridad completa: transacciones, plan, radar y ajustes de cada posición. El CSV contiene solo las transacciones.</p>
     <button class="btn btn-secondary" onclick="doExport('json')" style="margin-bottom:6px">Exportar JSON</button>
     <button class="btn btn-secondary" onclick="doExport('csv')">Exportar CSV</button>
   </div>
   <div class="data-section">
-    <h3>Importar transacciones</h3>
-    <p>Carga un JSON de transacciones (añadir o reemplazar)</p>
+    <h3>Importar</h3>
+    <p>Carga una copia JSON (añadir o reemplazar). Si el archivo trae plan, radar o ajustes, también se cargan.</p>
     <div class="file-input-wrapper">
       <button class="btn btn-secondary">Seleccionar archivo JSON</button>
       <input type="file" accept=".json" onchange="doImport(event)">
+    </div>
+  </div>
+  <div class="data-section" id="radar-data-section">
+    <h3>👁 Radar: bajar y subir datos</h3>
+    <p>Descarga el radar en CSV, edítalo en Excel o Google Sheets y vuelve a subirlo para añadir o actualizar muchos activos de una vez, costes incluidos. Solo la columna <code>nombre</code> es obligatoria; las demás: <code>isin, ticker, tipo, prioridad, precio_objetivo, importe_previsto, ter_pct, comision_compra, otros_costes_pct, notas</code>.</p>
+    <button class="btn btn-secondary" onclick="exportWatchCsv()" style="margin-bottom:6px">⬇ Descargar radar (CSV)</button>
+    <div class="file-input-wrapper">
+      <button class="btn btn-secondary">⬆ Subir radar (CSV o JSON)</button>
+      <input type="file" accept=".csv,.json,.txt,text/csv,application/json" onchange="doImportWatch(event)">
     </div>
   </div>
   <div class="data-section" id="proxy-section">
@@ -936,7 +1011,7 @@ details.plan-history[open] > summary::before { content:'▾ '; }
     <p class="price-hint">
       <b>ETF / Stock:</b> ticker de Yahoo Finance (ej: <code style="color:var(--accent2)">VWCE.DE</code>, <code style="color:var(--accent2)">AAPL</code>) · usa 🔍 para buscar por ISIN<br>
       <b>Crypto:</b> símbolo corto (ej: <code style="color:var(--accent2)">BTC</code>, <code style="color:var(--accent2)">ETH</code>) o ID CoinGecko (ej: <code style="color:var(--accent2)">bitcoin</code>)<br>
-      <b>Manual</b> (PZE, etc.): precio se actualiza desde la vista detalle
+      <b>Manual</b> (pensión, cash): sin cotización; su valor se actualiza desde la ficha de la posición
     </p>
     <div class="price-header-row">
       <span></span><span>Posición</span><span>Tipo</span><span>Ticker / ID</span>
@@ -1204,6 +1279,7 @@ let fbApp = null, fbAuth = null, fbDb = null, fbUser = null;
 let firebaseReady = false;
 let syncTimeout = null;
 let unsubFirestore = null;
+let cloudLoaded = false; // true once the cloud copy has been read for the signed-in user
 
 function initFirebase() {
   try {
@@ -1214,9 +1290,11 @@ function initFirebase() {
     firebaseReady = true;
     fbAuth.onAuthStateChanged(async (user) => {
       fbUser = user;
+      cloudLoaded = false;
       updateAuthUI();
       if (user) {
         await loadFromFirestore();
+        cloudLoaded = true;
         listenToFirestore();
       }
     });
@@ -1282,6 +1360,8 @@ async function saveToFirestore() {
 }
 
 function debouncedCloudSave() {
+  // Until the cloud copy has been read, an upload could overwrite newer data with this device's stale copy
+  if (!cloudLoaded) return;
   if (syncTimeout) clearTimeout(syncTimeout);
   syncTimeout = setTimeout(() => saveToFirestore(), 1000);
 }
@@ -1460,6 +1540,7 @@ const BENCH_KEY     = 'portfolio-benchmark';       // benchmark ticker string
 const WATCH_KEY     = 'portfolio-watchlist';       // radar: assets being followed, not owned (array)
 const PROXY_KEY     = 'portfolio-price-proxy';     // URL of the user's own price proxy (Cloudflare Worker)
 const GOODPROXY_KEY = 'portfolio-good-proxy';      // id of the public proxy that last worked
+const COSTPREF_KEY  = 'portfolio-watch-costprefs'; // radar cost comparison: { amount, years }
 let txs = [];
 let plannedInvestments = []; // { id, name, isin, type, action, amount, targetDate, broker, notes, createdAt, updatedAt }
 let plannedHistory = [];     // { id, name, action, amountPlanned, amountFinal, plannedDate, executedDate, txId, completedAt }
@@ -1477,7 +1558,10 @@ let positionSettings = {};
 let planValues = {}; // { [positionKey]: { value: number, date: string, note: string } }
 
 /* ===== HELPERS ===== */
-const today = () => new Date().toISOString().slice(0, 10);
+// Local calendar date. (toISOString() is UTC: in Europe it returns yesterday's date between
+// midnight and 1–2 a.m., and shifts a local-midnight date back by one day.)
+const localISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const today = () => localISO(new Date());
 // ── Date display helpers: data stays ISO (YYYY-MM-DD) internally, UI shows dd/mm/yyyy ──
 const fmtDate = iso => {
   if (!iso) return '';
@@ -1509,6 +1593,15 @@ const getBroker = id => BROKERS.find(b => b.id === id) || BROKERS[BROKERS.length
 const getContrib = id => CONTRIBS.find(c => c.id === id) || CONTRIBS[3];
 const getSector = id => SECTORS.find(s => s.id === id) || SECTORS[SECTORS.length - 1];
 const getIssuer = id => ISSUERS.find(i => i.id === id) || ISSUERS[ISSUERS.length - 1];
+// Position-level TER and price ticker: taken from the most recent transaction that has one,
+// so a purchase saved without them doesn't silently reset the whole position.
+function latestTxWith(list, field) {
+  let best = null;
+  list.forEach(t => { if (t[field] && (!best || (t.date || '') >= (best.date || ''))) best = t; });
+  return best;
+}
+const positionTer = list => { const t = latestTxWith(list, 'annualCost'); return t && t.annualCost > 0 ? Number(t.annualCost) : 0; };
+const positionTicker = list => { const t = latestTxWith(list, 'priceTicker'); return t ? String(t.priceTicker) : ''; };
 const typeColors = { ETF: '#3b82f6', Stock: '#fbbf24', Bond: '#10b981', Fund: '#ec4899', Crypto: '#f97316', Pension: '#8b5cf6', Cash: '#94a3b8', Other: '#6b7280' };
 
 /* ===== STORAGE ===== */
@@ -1658,7 +1751,10 @@ function goTo(page) {
   const nb = document.querySelector('[data-page="' + page + '"]');
   if (nb) nb.classList.add('active');
   if (page === 'portfolio') renderPortfolio();
-  if (page === 'add') renderForm();
+  if (page === 'add') {
+    if (!editingTxId) document.getElementById('form-title').textContent = 'Nueva transacción';
+    renderForm();
+  }
   if (page === 'planned') renderPlanned();
   if (page === 'watch') renderWatch();
   if (page === 'data') { updateDataInfo(); renderProxySettings(); }
@@ -2032,7 +2128,7 @@ function buildGroupRowHtml(g, opts) {
         <select class="cell-input" data-key="${kAttr}" data-field="issuer">${selectOptions(ISSUERS, issuer)}</select>
       </td>
       <td data-label="Broker(s)"><span class="cell-static cell-brokers">${esc(brokersLabel)}</span></td>
-      <td data-label="Ticker"><input class="cell-input mono" data-key="${kAttr}" data-field="priceTicker" value="${escAttr(lastTx?.priceTicker || '')}" placeholder="—"></td>
+      <td data-label="Ticker"><input class="cell-input mono" data-key="${kAttr}" data-field="priceTicker" value="${escAttr(positionTicker(g.txs))}" placeholder="—"></td>
       <td data-label="Precio"><input class="cell-input" type="number" step="0.0001" data-key="${kAttr}" data-field="currentPrice" value="${g.currentPrice || ''}"></td>
       <td data-label="P. medio">${canEditAmounts
         ? `<input class="cell-input" type="number" step="0.0001" data-key="${kAttr}" data-field="avgPrice" value="${singleTx.avgPrice || 0}">`
@@ -2048,7 +2144,7 @@ function buildGroupRowHtml(g, opts) {
         : `<span class="cell-static" ${aggTitle}>${fmt(g.currentValue || 0)}</span>`}</td>
       <td data-label="P&amp;L €"><span class="cell-static ${pnlCls}">${fmt(g.pnl || 0)}</span></td>
       <td data-label="P&amp;L %"><span class="cell-static ${pnlCls}">${(g.pnlPct || 0).toFixed(1)}%</span></td>
-      <td data-label="TER %"><input class="cell-input" type="number" step="0.01" min="0" data-key="${kAttr}" data-field="annualCost" value="${lastTx?.annualCost || ''}"></td>
+      <td data-label="TER %"><input class="cell-input" type="number" step="0.01" min="0" data-key="${kAttr}" data-field="annualCost" value="${positionTer(g.txs) || ''}"></td>
       <td data-label="Acciones">
         <div class="sheet-actions">
           <button class="sheet-act dup" data-act="dup" data-key="${kAttr}" title="Duplicar como plantilla">📋</button>
@@ -2559,10 +2655,7 @@ function renderAnalysis() {
   const closedCount = groups.filter(g => g.isClosed).length;
 
   let terWeightedSum = 0;
-  groups.forEach(g => {
-    const lastTx = [...g.txs].sort((a, b) => b.date.localeCompare(a.date))[0];
-    terWeightedSum += (lastTx?.annualCost || 0) * (g.currentValue || 0);
-  });
+  groups.forEach(g => { terWeightedSum += positionTer(g.txs) * (g.currentValue || 0); });
   const weightedTer = patrimonio > 0 ? terWeightedSum / patrimonio : 0;
   const annualCostEur = patrimonio * (weightedTer / 100);
 
@@ -2804,7 +2897,7 @@ function valueChange(days) {
   const series = snapshotSeries();
   if (series.length < 2) return null;
   const nowV = series[series.length - 1].value;
-  const target = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+  const target = localISO(new Date(Date.now() - days * 86400000));
   let ref = null;
   for (const s of series) { if (s.date <= target) ref = s; else break; }
   if (!ref || !(ref.value > 0)) return null;
@@ -3321,6 +3414,8 @@ function confirmMarkDone() {
     if (amount > 0) {
       // Inherit sector/issuer/TER from an existing position with the same ISIN or name
       const ref = txs.find(t => (p.isin && t.isin === p.isin) || t.name === p.name);
+      const refList = txs.filter(t => (p.isin && t.isin === p.isin) || t.name === p.name);
+      const radar = findWatchFor(p.isin, p.name); // ticker and TER recorded while it was only being followed
       const newTx = {
         id: genId(),
         isin: p.isin || ref?.isin || null,
@@ -3331,13 +3426,13 @@ function confirmMarkDone() {
         contribType: 'ninguno',
         cost: amount, units, avgPrice,
         currentPrice: avgPrice || ref?.currentPrice || 0,
-        annualCost: ref?.annualCost || 0,
+        annualCost: positionTer(refList) || (radar && radar.ter) || 0,
         sector: ref?.sector || 'global',
         issuer: ref?.issuer || 'na',
         issuerCustom: ref?.issuerCustom || '',
         date: execDate,
         notes: ('🗓️ Planificada el ' + (fmtDate(p.targetDate) || '—') + (p.notes ? ' · ' + p.notes : '')).slice(0, 200),
-        priceTicker: ref?.priceTicker || '',
+        priceTicker: positionTicker(refList) || (radar && radar.ticker) || '',
         pending: false, scheduledDay: null,
         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
       };
@@ -3366,8 +3461,7 @@ function confirmMarkDone() {
       }
     }
     save();
-    toast((txId ? '✓ Ejecutada y movida a la cartera' : '✓ Marcada como hecha') + (nextCreated ? ' · ↻ próxima: ' + nextCreated : ''));
-    toast(txId ? '✓ Ejecutada y movida a la cartera' : '✓ Marcada como hecha');
+    toast((txId ? '✓ Ejecutada y movida a la cartera' : '✓ Marcada como hecha') + (nextCreated ? ' · ↻ próxima: ' + fmtDate(nextCreated) : ''));
   }
   markDoneCtx = null;
   closeModal('modal-plan-done');
@@ -3412,10 +3506,10 @@ function renderForm(prefill, skipReset) {
 
   // Type + ISIN/Ticker
   html += '<div class="form-row"><div class="form-group"><label class="form-label">Tipo</label><select class="form-input" id="f-type" onchange="readForm();formData.type=this.value;if(this.value===\'Crypto\'){formData.calcMode=\'units\';formData.sector=\'crypto\';formData.issuer=\'na\';}renderForm(null,true)">' + typeOpts + '</select></div>';
-  html += '<div class="form-group"><label class="form-label">' + idLabel + '</label><input class="form-input mono" id="f-isin" value="' + esc(f.isin) + '" placeholder="' + idPlaceholder + '" maxlength="' + idMaxlen + '"></div></div>';
+  html += '<div class="form-group"><label class="form-label">' + idLabel + '</label><input class="form-input mono" id="f-isin" value="' + escAttr(f.isin) + '" placeholder="' + idPlaceholder + '" maxlength="' + idMaxlen + '"></div></div>';
 
   // Name
-  html += '<div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="f-name" value="' + esc(f.name) + '" placeholder="' + (isCrypto ? 'Bitcoin, Ethereum...' : 'iShares Core MSCI World') + '"></div>';
+  html += '<div class="form-group"><label class="form-label">Nombre</label><input class="form-input" id="f-name" value="' + escAttr(f.name) + '" placeholder="' + (isCrypto ? 'Bitcoin, Ethereum...' : 'iShares Core MSCI World') + '"></div>';
 
   // Broker + Sector
   html += '<div class="form-row"><div class="form-group"><label class="form-label">Broker</label><select class="form-input" id="f-broker" onchange="readForm();formData.broker=this.value;renderForm(null,true)">' + brokerOpts + '</select></div>';
@@ -3435,7 +3529,7 @@ function renderForm(prefill, skipReset) {
   // Issuer + custom
   html += '<div class="form-row"><div class="form-group"><label class="form-label">Emisor / Issuer</label><select class="form-input" id="f-issuer" onchange="readForm();formData.issuer=this.value;renderForm(null,true)">' + issuerOpts + '</select></div>';
   if (f.issuer === 'otro_issuer') {
-    html += '<div class="form-group"><label class="form-label">Nombre emisor</label><input class="form-input" id="f-issuer-custom" value="' + esc(f.issuerCustom || '') + '" placeholder="Nombre del emisor"></div>';
+    html += '<div class="form-group"><label class="form-label">Nombre emisor</label><input class="form-input" id="f-issuer-custom" value="' + escAttr(f.issuerCustom || '') + '" placeholder="Nombre del emisor"></div>';
   }
   html += '</div>';
 
@@ -3506,7 +3600,7 @@ function renderForm(prefill, skipReset) {
   html += '<div class="form-group"><label class="form-label">Fecha</label><input class="form-input" id="f-date" type="date" value="' + f.date + '"></div>';
 
   // Notes (own row)
-  html += '<div class="form-group"><label class="form-label">Notas (opcional)</label><input class="form-input" id="f-notes" value="' + esc(f.notes) + '" placeholder="DCA, plan 10 años..."></div>';
+  html += '<div class="form-group"><label class="form-label">Notas (opcional)</label><input class="form-input" id="f-notes" value="' + escAttr(f.notes) + '" placeholder="DCA, plan 10 años..."></div>';
 
   html += '<div style="margin-top:16px"><button class="btn btn-primary" onclick="saveTx()">Guardar</button>';
   html += '<button class="btn btn-secondary" onclick="cancelForm()">Cancelar</button></div>';
@@ -3606,6 +3700,12 @@ function saveTx() {
 
   const currentPrice = parseFloat(f.currentPrice) || avgPrice;
 
+  // A new purchase inherits the position's ticker and TER (or the radar's, if the position is brand new)
+  const prevTx = editingTxId ? txs.find(t => t.id === editingTxId) : null;
+  const siblings = !editingTxId && f.isin ? txs.filter(t => t.isin === f.isin) : [];
+  const radarRef = !editingTxId ? findWatchFor(f.isin, f.name) : null;
+  const terTyped = parseFloat(f.annualCost);
+
   const tx = {
     id: editingTxId || genId(),
     isin: f.isin || null,
@@ -3618,7 +3718,7 @@ function saveTx() {
     units: units,
     avgPrice: avgPrice,
     currentPrice: currentPrice,
-    annualCost: parseFloat(f.annualCost) || 0,
+    annualCost: !isNaN(terTyped) ? terTyped : (positionTer(siblings) || (radarRef && radarRef.ter) || 0),
     employerSubsidy: parseFloat(f.employerSubsidy) || 0,
     sector: f.sector || 'global',
     issuer: f.issuer || 'na',
@@ -3627,7 +3727,7 @@ function saveTx() {
     notes: f.notes,
     scheduledDay: f.scheduledDay || null,
     pending: !!f.pending,
-    priceTicker: (txs.find(t => t.id === editingTxId) || {}).priceTicker || '',
+    priceTicker: prevTx ? (prevTx.priceTicker || '') : (positionTicker(siblings) || (radarRef && radarRef.ticker) || ''),
     createdAt: editingTxId ? (txs.find(t => t.id === editingTxId) || {}).createdAt || new Date().toISOString() : new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
@@ -3713,8 +3813,7 @@ function showDetail(isinOrId) {
 
   const avgPrice = runningUnits > 0 ? effectiveCost / runningUnits : 0;
   const detailBrokers = [...new Set(matchTxs.map(t => t.broker))].map(b => getBroker(b).label).join(', ');
-  const terTxs = matchTxs.filter(t => t.annualCost && t.txType === 'buy');
-  const avgTer = terTxs.length > 0 ? terTxs[0].annualCost : null;
+  const avgTer = positionTer(matchTxs) || null;
 
   const plan = scheduledPlans[isinOrId] || {};
   const planActive = !!plan.active;
@@ -3877,6 +3976,7 @@ function addToPosition(isinOrId) {
     formData.broker = tx.broker;
     formData.contribType = tx.contribType || 'mensual';
     formData.currentPrice = tx.currentPrice || '';
+    formData.annualCost = positionTer(txs.filter(t => (t.isin || t.id) === isinOrId)) || '';
     formData.sector = tx.sector || 'global';
     formData.issuer = tx.issuer || 'na';
     formData.issuerCustom = tx.issuerCustom || '';
@@ -3916,7 +4016,7 @@ function saveGroupPrice() {
 function updateGroupTer(isinOrId) {
   detailIsin = isinOrId;
   const tx = txs.find(t => (t.isin || t.id) === isinOrId);
-  document.getElementById('edit-ter').value = tx && tx.annualCost ? tx.annualCost : '';
+  document.getElementById('edit-ter').value = positionTer(txs.filter(t => (t.isin || t.id) === isinOrId)) || '';
   document.getElementById('modal-ter').classList.add('open');
 }
 
@@ -3958,6 +4058,14 @@ function saveGroupIsin() {
   if (scheduledPlans[oldKey]) {
     scheduledPlans[newIsin] = { ...scheduledPlans[oldKey], isin: newIsin };
     delete scheduledPlans[oldKey];
+  }
+  // Distributions, P&L override, "exclude from total" and plan value are stored under the position key too
+  if (oldKey !== newIsin) {
+    [distributions, pnlOverrides, positionSettings, planValues].forEach(map => {
+      if (map[oldKey] === undefined) return;
+      if (map[newIsin] === undefined) map[newIsin] = map[oldKey];
+      delete map[oldKey];
+    });
   }
   detailIsin = newIsin;
   save();
@@ -4047,7 +4155,7 @@ function savePnlOverride() {
   if (raw === '') return toast('Introduce el P&L de tu broker');
   const val = parseFloat(raw);
   if (isNaN(val)) return toast('Valor no válido');
-  pnlOverrides[detailIsin] = { pnl: val, date: new Date().toISOString().slice(0, 10) };
+  pnlOverrides[detailIsin] = { pnl: val, date: today() };
   save();
   toast('⚖️ P&L manual guardado: ' + (val >= 0 ? '+' : '') + fmt(val));
   refreshPositionView(detailIsin);
@@ -4115,9 +4223,9 @@ function scheduledDayToDate(day) {
   // If day already passed this month, use next month
   if (candidate <= now) {
     const next = new Date(y, m + 1, day);
-    return next.toISOString().slice(0, 10);
+    return localISO(next);
   }
-  return candidate.toISOString().slice(0, 10);
+  return localISO(candidate);
 }
 
 function cancelForm() {
@@ -4260,16 +4368,20 @@ function clearPlanValue() {
 
 /* ===== IMPORT / EXPORT ===== */
 async function doExport(format) {
-  if (!txs.length) return toast('No hay datos');
+  const hasOtherData = plannedInvestments.length || plannedHistory.length || watchlist.length;
+  if (!txs.length && !(format === 'json' && hasOtherData)) return toast('No hay datos');
   let content, filename, type;
 
   if (format === 'json') {
     content = JSON.stringify({
-      version: 4,
+      version: 5,
       exportDate: new Date().toISOString(),
       transactions: txs,
       planValues: planValues,
       positionSettings: positionSettings,
+      scheduledPlans: scheduledPlans,
+      distributions: distributions,
+      pnlOverrides: pnlOverrides,
       planned: plannedInvestments,
       plannedHistory: plannedHistory,
       valueSnapshots: valueSnapshots,
@@ -4279,18 +4391,19 @@ async function doExport(format) {
     type = 'application/json';
   } else {
     const h = 'isin_ticker,nombre,tipo,broker,sector,emisor,operacion,tipo_aporte,unidades,precio_compra,coste_total,precio_actual,valor_actual,pnl,ter_anual,fecha,notas';
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const rows = txs.map(t => {
       const val = (t.units || 0) * (t.currentPrice || 0);
-      const pnl = val - t.cost;
+      const pnl = val - (t.cost || 0);
       const issuerLabel = t.issuer === 'otro_issuer' ? (t.issuerCustom || 'Otro') : getIssuer(t.issuer).label;
       return [
-        t.isin || '', '"' + t.name + '"', t.type, getBroker(t.broker).label,
-        getSector(t.sector).label, '"' + issuerLabel + '"',
+        t.isin || '', q(t.name), t.type, getBroker(t.broker).label,
+        getSector(t.sector).label, q(issuerLabel),
         t.txType, getContrib(t.contribType).label,
-        t.units ? t.units.toFixed(6) : '', t.avgPrice || '', t.cost.toFixed(2),
+        t.units ? t.units.toFixed(6) : '', t.avgPrice || '', (t.cost || 0).toFixed(2),
         t.currentPrice || '', val.toFixed(2), pnl.toFixed(2),
         t.annualCost || '',
-        fmtDate(t.date), '"' + (t.notes || '') + '"'
+        fmtDate(t.date), q(t.notes)
       ].join(',');
     });
     content = h + '\n' + rows.join('\n');
@@ -4298,13 +4411,7 @@ async function doExport(format) {
     type = 'text/csv';
   }
 
-  const blob = new Blob([content], { type });
-  const file = new File([blob], filename, { type });
-  if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: filename }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click(); URL.revokeObjectURL(a.href);
-  toast('✓ ' + format.toUpperCase() + ' exportado');
+  downloadFile(content, filename, type, '✓ ' + format.toUpperCase() + ' exportado');
 }
 
 let pendingImportData = null;
@@ -4368,13 +4475,18 @@ function doImport(event) {
       let data;
       if (Array.isArray(raw.transactions)) data = raw.transactions;
       else if (Array.isArray(raw)) data = raw;
+      else if (raw && Array.isArray(raw.watchlist)) { stageWatchImport(parseWatchFile(e.target.result)); return; } // radar-only file
       else throw new Error('Formato no reconocido');
       // Normalize all transactions
       pendingImportData = data.map(normalizeTx);
       // Stash planValues and positionSettings if present in the file
+      const mapOrNull = v => (v && typeof v === 'object' && !Array.isArray(v)) ? v : null;
       pendingImportExtra = {
         planValues: raw.planValues || null,
         positionSettings: raw.positionSettings || null,
+        scheduledPlans: mapOrNull(raw.scheduledPlans),
+        distributions: mapOrNull(raw.distributions),
+        pnlOverrides: mapOrNull(raw.pnlOverrides),
         planned: Array.isArray(raw.planned) ? raw.planned : null,
         plannedHistory: Array.isArray(raw.plannedHistory) ? raw.plannedHistory : null,
         valueSnapshots: raw.valueSnapshots || null,
@@ -4399,6 +4511,9 @@ function execImport(mode) {
     });
     if (pendingImportExtra?.planValues) Object.assign(planValues, pendingImportExtra.planValues);
     if (pendingImportExtra?.positionSettings) Object.assign(positionSettings, pendingImportExtra.positionSettings);
+    if (pendingImportExtra?.scheduledPlans) Object.assign(scheduledPlans, pendingImportExtra.scheduledPlans);
+    if (pendingImportExtra?.distributions) Object.assign(distributions, pendingImportExtra.distributions);
+    if (pendingImportExtra?.pnlOverrides) Object.assign(pnlOverrides, pendingImportExtra.pnlOverrides);
     if (pendingImportExtra?.planned) {
       const existingPlanIds = new Set(plannedInvestments.map(p => p.id));
       pendingImportExtra.planned.forEach(p => { if (!existingPlanIds.has(p.id)) plannedInvestments.push(p); });
@@ -4418,6 +4533,9 @@ function execImport(mode) {
     txs = pendingImportData;
     if (pendingImportExtra?.planValues) planValues = pendingImportExtra.planValues;
     if (pendingImportExtra?.positionSettings) positionSettings = pendingImportExtra.positionSettings;
+    if (pendingImportExtra?.scheduledPlans) scheduledPlans = pendingImportExtra.scheduledPlans;
+    if (pendingImportExtra?.distributions) distributions = pendingImportExtra.distributions;
+    if (pendingImportExtra?.pnlOverrides) pnlOverrides = pendingImportExtra.pnlOverrides;
     if (pendingImportExtra?.planned) plannedInvestments = pendingImportExtra.planned;
     if (pendingImportExtra?.plannedHistory) plannedHistory = pendingImportExtra.plannedHistory;
     if (pendingImportExtra?.valueSnapshots) valueSnapshots = pendingImportExtra.valueSnapshots;
@@ -4497,10 +4615,12 @@ function updateDataInfo() {
     txs.length + ' transacciones · ' + isins.size + ' ISINs · ' + watchlist.length + ' en radar · ' + (bytes / 1024).toFixed(1) + ' KB' + (fbUser ? ' · ☁️ Sincronizado' : ' · 💾 Solo local');
 }
 
+let toastTimer = null;
 function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg; el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2500);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
 }
 
 /* ===== PRICE UPDATE ===== */
@@ -4757,7 +4877,8 @@ function collectPriceTargets() {
     .sort((a, b) => String(a.name).localeCompare(String(b.name)))
     .map(p => ({
       key: p.key, kind: 'pos', name: p.name, type: p.type, ticker: p.priceTicker,
-      isin: p.hasIsin ? p.key : '', manual: !p.hasIsin && p.type !== 'Crypto'
+      // Pension and cash have no market quote; anything else can be priced through its ticker, with or without ISIN
+      isin: p.hasIsin ? p.key : '', manual: p.type === 'Pension' || p.type === 'Cash'
     }));
   const wl = [...watchlist]
     .sort((a, b) => String(a.name).localeCompare(String(b.name)))
@@ -5209,6 +5330,8 @@ async function copyWorkerCode() {
 /* ═══════════════════════════════════════════════════════════
    RADAR (watchlist): assets you're considering for the future.
    Flow: Radar → Plan → Cartera.
+   Each item can carry its costs (TER, buy commission, other entry
+   costs) so candidates can be ranked by what they would cost.
    ═══════════════════════════════════════════════════════════ */
 const WATCH_PRIOS = {
   high: { label: 'Alta',  ord: 0, style: 'background:rgba(239,68,68,0.15);color:#f87171' },
@@ -5218,12 +5341,25 @@ const WATCH_PRIOS = {
 const WATCH_SORTS = [
   { id: 'priority', label: 'Prioridad' },
   { id: 'target',   label: 'Cerca del objetivo' },
+  { id: 'cost',     label: 'Más barato (TER)' },
   { id: 'since',    label: 'Desde que lo sigo' },
   { id: 'day',      label: 'Hoy' }
 ];
+const WATCH_COST_SORTS = [
+  { id: 'total', label: 'Coste total' },
+  { id: 'ter',   label: 'TER' },
+  { id: 'entry', label: 'Coste de compra' }
+];
 const WATCH_NEAR_PCT = 5; // "cerca" = within 5% above the target price
 let watchSort = 'priority';
+let watchView = 'cards';      // 'cards' | 'costs'
+let watchCostSort = 'total';
+let watchCostPrefs = { amount: 1000, years: 10 };
+try { Object.assign(watchCostPrefs, JSON.parse(localStorage.getItem(COSTPREF_KEY) || '{}')); } catch (_) {}
 let editingWatchId = null;
+
+const hasNum = v => typeof v === 'number' && isFinite(v);
+const fmtPctPlain = (p, d) => p.toFixed(d === undefined ? 2 : d).replace('.', ',') + '\u00a0%'; // non-breaking space
 
 // % the current price is above (+) or below (−) the buy target; null if unknown
 function watchDist(w) { return w.target > 0 && w.price > 0 ? (w.price / w.target - 1) * 100 : null; }
@@ -5231,19 +5367,72 @@ function watchInZone(w) { const d = watchDist(w); return d !== null && d <= 0; }
 function watchSince(w) { return w.addedPrice > 0 && w.price > 0 ? (w.price / w.addedPrice - 1) * 100 : null; }
 const pctCls = p => p > 0.0499 ? 'up' : p < -0.0499 ? 'down' : '';
 
+/* ── Costs ── */
+function watchHasCosts(w) { return hasNum(w.ter) || hasNum(w.buyFee) || hasNum(w.otherPct); }
+// ETFs and funds always have a TER, so a missing one is a gap in the data (stocks simply have none)
+function watchTerMissing(w) { return !hasNum(w.ter) && (w.type === 'ETF' || w.type === 'Fund'); }
+// Deliberately simple so candidates can be compared like for like:
+// buying costs once + TER every year on the amount invested. No growth, taxes or selling costs.
+function watchCosts(w, amount, years) {
+  const ter = hasNum(w.ter) ? w.ter : 0;
+  const entry = (hasNum(w.buyFee) ? w.buyFee : 0) + amount * (hasNum(w.otherPct) ? w.otherPct : 0) / 100;
+  const annual = amount * ter / 100;
+  const total = entry + annual * years;
+  return { ter, entry, annual, total, pct: amount > 0 ? total / amount * 100 : 0 };
+}
+function watchCostLine(w) {
+  const parts = [];
+  if (hasNum(w.ter)) parts.push('TER ' + fmtPctPlain(w.ter));
+  const entry = [];
+  if (hasNum(w.buyFee)) entry.push(fmt(w.buyFee));
+  if (hasNum(w.otherPct) && w.otherPct > 0) entry.push(fmtPctPlain(w.otherPct));
+  if (entry.length) parts.push('compra ' + entry.join(' + '));
+  if (w.amount > 0 && hasNum(w.ter) && w.ter > 0) parts.push('≈ ' + fmt(w.amount * w.ter / 100) + ' al año');
+  return parts.join(' · ');
+}
+// Value-weighted TER of the funds/ETFs already in the portfolio — the yardstick for a new candidate
+function portfolioFundTer() {
+  let sum = 0, weight = 0;
+  getIncludedGroupsForAnalysis().forEach(g => {
+    const ter = positionTer(g.txs);
+    if (g.isClosed || !(g.currentValue > 0) || !(ter > 0)) return;
+    sum += ter * g.currentValue; weight += g.currentValue;
+  });
+  return weight > 0 ? sum / weight : null;
+}
+function findWatchFor(isin, name) {
+  const i = String(isin || '').trim().toUpperCase();
+  const n = String(name || '').trim().toLowerCase();
+  return watchlist.find(w => i && ((w.isin || '').toUpperCase() === i || (w.ticker || '').toUpperCase() === i)) ||
+    watchlist.find(w => n && (w.name || '').trim().toLowerCase() === n) || null;
+}
+
 function updateWatchNavBadge() {
   const badge = document.getElementById('nav-watch-badge');
   if (badge) badge.style.display = watchlist.some(watchInZone) ? 'block' : 'none';
 }
 
 function setWatchSort(id) { watchSort = id; renderWatch(); }
+function setWatchView(id) { watchView = id; renderWatch(); }
+function setWatchCostSort(id) { watchCostSort = id; renderWatch(); }
+function setWatchCostPref(field, raw) {
+  const n = parseFloat(String(raw).replace(',', '.'));
+  if (n > 0) {
+    watchCostPrefs[field] = field === 'years' ? Math.min(50, Math.round(n)) : n;
+    try { localStorage.setItem(COSTPREF_KEY, JSON.stringify(watchCostPrefs)); } catch (_) {}
+  }
+  renderWatch();
+}
+function goToRadarData() {
+  goTo('data');
+  const el = document.getElementById('radar-data-section');
+  if (el && el.scrollIntoView) el.scrollIntoView();
+}
 
 function renderWatch() {
   const el = document.getElementById('watch-content');
   if (!el) return;
   const inZone = watchlist.filter(watchInZone).length;
-  const near = watchlist.filter(w => { const d = watchDist(w); return d !== null && d > 0 && d <= WATCH_NEAR_PCT; }).length;
-  const noPrice = watchlist.filter(w => !(w.price > 0)).length;
   document.getElementById('watch-subtitle').textContent = watchlist.length
     ? watchlist.length + ' activo' + (watchlist.length !== 1 ? 's' : '') + ' en seguimiento' + (inZone ? ' · ' + inZone + ' en zona de compra' : '')
     : 'Activos que te interesan para el futuro';
@@ -5254,20 +5443,36 @@ function renderWatch() {
     '<b>Precio objetivo</b>: el precio al que te gustaría entrar. Cuando la cotización baja hasta ahí, la tarjeta se marca <b>EN ZONA DE COMPRA</b> y aparece un punto verde en el icono del Radar.<br>' +
     '<b>Desde que lo sigo</b>: variación desde el primer precio registrado al añadirlo — te dice qué habría pasado si hubieras comprado ese día.<br>' +
     '<b>Rango 52 semanas</b>: dónde está el precio entre el mínimo y el máximo del último año (la marca ámbar es tu objetivo).<br>' +
+    '<b>Costes</b>: registra el TER (gastos anuales del fondo o ETF), la comisión de compra de tu broker y otros costes de entrada (spread, cambio de divisa, tasas). En <b>Comparar costes</b> verás todos los candidatos ordenados de más barato a más caro para un mismo importe y plazo.<br>' +
     '<b>Tesis</b>: anota por qué te interesa; es lo primero que querrás releer antes de comprar.<br>' +
-    '<b>🗓️ Planificar</b>: cuando te decidas, crea la inversión planificada con los datos ya rellenados. De ahí pasa a la cartera al marcarla como hecha.<br>' +
-    'Los precios se actualizan junto con los de la cartera (botón 🔄 Precios).');
+    '<b>🗓️ Planificar</b>: cuando te decidas, crea la inversión planificada con los datos ya rellenados. Al marcarla como hecha pasa a la cartera con su ticker y su TER.<br>' +
+    'Los precios se actualizan junto con los de la cartera (botón 🔄 Precios). Para bajar o subir el radar en Excel/CSV usa <b>⇅ Datos</b>.');
 
   if (!watchlist.length) {
     html += '<div class="empty"><div style="font-size:36px;margin-bottom:8px">👁</div>' +
       '<p style="color:#f1f5f9;font-weight:600">Tu radar está vacío</p>' +
-      '<p style="font-size:12px;color:var(--text3);margin-top:4px">Añade acciones o ETFs que quieras vigilar antes de decidir si entran en tu cartera</p></div>';
+      '<p style="font-size:12px;color:var(--text3);margin-top:4px">Añade acciones o ETFs que quieras vigilar, o sube una lista en CSV desde ⇅ Datos</p></div>';
     el.innerHTML = html;
     updateWatchNavBadge();
     return;
   }
 
-  html += '<div class="plan-summary">' +
+  html += '<div class="dim-toggle" role="group" aria-label="Vista del radar">' +
+    '<button class="dim-btn ' + (watchView === 'cards' ? 'on' : '') + '" onclick="setWatchView(\'cards\')">Seguimiento</button>' +
+    '<button class="dim-btn ' + (watchView === 'costs' ? 'on' : '') + '" onclick="setWatchView(\'costs\')">Comparar costes</button>' +
+    '</div>';
+
+  html += watchView === 'costs' ? watchCostsHtml() : watchCardsHtml(inZone);
+  el.innerHTML = html;
+  updateWatchNavBadge();
+}
+
+/* ── View 1: cards ── */
+function watchCardsHtml(inZone) {
+  const near = watchlist.filter(w => { const d = watchDist(w); return d !== null && d > 0 && d <= WATCH_NEAR_PCT; }).length;
+  const noPrice = watchlist.filter(w => !(w.price > 0)).length;
+
+  let html = '<div class="plan-summary">' +
     '<div class="plan-sum-card"><div class="plan-sum-label">En seguimiento</div><div class="plan-sum-val">' + watchlist.length + '</div></div>' +
     '<div class="plan-sum-card" style="' + (inZone ? 'border-color:rgba(16,185,129,0.5)' : '') + '"><div class="plan-sum-label">En zona de compra</div><div class="plan-sum-val" style="' + (inZone ? 'color:#34d399' : '') + '">' + inZone + '</div></div>' +
     '<div class="plan-sum-card"><div class="plan-sum-label">Cerca (≤' + WATCH_NEAR_PCT + '%)</div><div class="plan-sum-val">' + near + '</div></div>' +
@@ -5283,14 +5488,24 @@ function renderWatch() {
 
   const last = v => v === null ? Infinity : v;
   const prio = w => (WATCH_PRIOS[w.priority] || WATCH_PRIOS.mid).ord;
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name));
   const sorted = [...watchlist].sort((a, b) => {
-    if (watchSort === 'target') return last(watchDist(a)) - last(watchDist(b));
-    if (watchSort === 'since') return last(watchSince(b) === null ? null : -watchSince(b)) - last(watchSince(a) === null ? null : -watchSince(a));
-    if (watchSort === 'day') {
-      const da = typeof a.dayPct === 'number' ? -a.dayPct : Infinity, db = typeof b.dayPct === 'number' ? -b.dayPct : Infinity;
-      return da - db;
+    if (watchSort === 'target') return last(watchDist(a)) - last(watchDist(b)) || byName(a, b);
+    if (watchSort === 'cost') {
+      const ta = hasNum(a.ter) ? a.ter : Infinity, tb = hasNum(b.ter) ? b.ter : Infinity;
+      if (ta !== tb) return ta - tb;
+      const fa = hasNum(a.buyFee) ? a.buyFee : Infinity, fb = hasNum(b.buyFee) ? b.buyFee : Infinity;
+      return fa !== fb ? fa - fb : byName(a, b);
     }
-    return (watchInZone(b) - watchInZone(a)) || (prio(a) - prio(b)) || String(a.name).localeCompare(String(b.name));
+    if (watchSort === 'since') {
+      const sa = watchSince(a), sb = watchSince(b);
+      return (sa === null ? Infinity : -sa) - (sb === null ? Infinity : -sb) || byName(a, b);
+    }
+    if (watchSort === 'day') {
+      const da = hasNum(a.dayPct) ? -a.dayPct : Infinity, db = hasNum(b.dayPct) ? -b.dayPct : Infinity;
+      return da - db || byName(a, b);
+    }
+    return (watchInZone(b) - watchInZone(a)) || (prio(a) - prio(b)) || byName(a, b);
   });
 
   sorted.forEach(w => {
@@ -5316,6 +5531,11 @@ function renderWatch() {
       targetLine = '<span>🎯 Objetivo ' + fmtPx(w.target) + rel + '</span>';
     }
 
+    const costLine = watchCostLine(w);
+    const costHtml = costLine
+      ? '<div class="plan-meta"><span>💶 ' + costLine + '</span></div>'
+      : (watchTerMissing(w) ? '<div class="plan-meta"><button class="plan-link" onclick="openWatchForm(\'' + w.id + '\')">＋ Registrar TER y comisiones</button></div>' : '');
+
     let range = '';
     if (w.hi52 > 0 && w.lo52 > 0 && w.hi52 > w.lo52 && w.price > 0) {
       const pos = v => Math.max(0, Math.min(100, (v - w.lo52) / (w.hi52 - w.lo52) * 100));
@@ -5333,9 +5553,10 @@ function renderWatch() {
         '<div class="plan-meta">' +
           (w.isin ? '<span class="mono">' + esc(w.isin) + '</span>' : '') +
           (w.ticker ? '<span class="mono">' + esc(w.ticker) + '</span>' : '<span style="color:#fbbf24">sin ticker — no se puede actualizar el precio</span>') +
-          '<span>en radar desde ' + fmtDate(w.addedAt) + '</span>' +
+          '<span>en radar desde ' + esc(fmtDate(w.addedAt)) + '</span>' +
         '</div>' +
         (targetLine || w.amount > 0 ? '<div class="plan-meta">' + targetLine + (w.amount > 0 ? '<span>Importe previsto ' + fmt(w.amount) + '</span>' : '') + '</div>' : '') +
+        costHtml +
         range +
         (w.notes ? '<div class="plan-notes">' + esc(w.notes) + '</div>' : '') +
         (posKey ? '<div class="plan-meta">' + positionLinkHtml(posKey) + '</div>' : '') +
@@ -5343,9 +5564,9 @@ function renderWatch() {
       '<div class="plan-actions">' +
         '<div style="text-align:right">' +
           '<div class="plan-amount">' + (w.price > 0 ? fmtPx(w.price) : '—') + '</div>' +
-          (typeof w.dayPct === 'number' ? '<div class="w-chg ' + pctCls(w.dayPct) + '">hoy ' + fmtPct(w.dayPct) + '</div>' : '') +
+          (hasNum(w.dayPct) ? '<div class="w-chg ' + pctCls(w.dayPct) + '">hoy ' + fmtPct(w.dayPct) + '</div>' : '') +
           (since !== null ? '<div class="w-chg ' + pctCls(since) + '" title="Desde ' + fmtPx(w.addedPrice) + '">desde alta ' + fmtPct(since) + '</div>' : '') +
-          (w.priceAt ? '<div class="w-chg" style="color:var(--text3);font-weight:400">' + fmtDate(w.priceAt) + '</div>' : '') +
+          (w.priceAt ? '<div class="w-chg" style="color:var(--text3);font-weight:400">' + esc(fmtDate(w.priceAt)) + '</div>' : '') +
         '</div>' +
         '<div class="plan-btns">' +
           '<button class="plan-btn done" onclick="planFromWatch(\'' + w.id + '\')" title="Crear inversión planificada">🗓️ Planificar</button>' +
@@ -5355,15 +5576,85 @@ function renderWatch() {
       '</div>' +
     '</div>';
   });
+  return html;
+}
 
-  el.innerHTML = html;
-  updateWatchNavBadge();
+/* ── View 2: cost comparison ── */
+function watchCostsHtml() {
+  const amount = watchCostPrefs.amount > 0 ? watchCostPrefs.amount : 1000;
+  const years = watchCostPrefs.years > 0 ? watchCostPrefs.years : 10;
+  const rows = watchlist.filter(watchHasCosts).map(w => ({ w, c: watchCosts(w, amount, years) }));
+  const missing = watchlist.filter(w => !watchHasCosts(w));
+  const key = { total: r => r.c.total, ter: r => r.c.ter, entry: r => r.c.entry }[watchCostSort] || (r => r.c.total);
+  rows.sort((a, b) => key(a) - key(b) || a.c.total - b.c.total || String(a.w.name).localeCompare(String(b.w.name)));
+  const maxTotal = rows.reduce((m, r) => Math.max(m, r.c.total), 0);
+  const refTer = portfolioFundTer();
+  const yearsLabel = years + (years === 1 ? ' año' : ' años');
+
+  let html = '<div class="cost-controls">' +
+    '<label for="wc-amount">Importe (€)</label>' +
+    '<input class="form-input" id="wc-amount" type="number" inputmode="decimal" min="1" step="100" value="' + amount + '" onchange="setWatchCostPref(\'amount\', this.value)">' +
+    '<label for="wc-years">Plazo</label>' +
+    '<select class="form-input" id="wc-years" onchange="setWatchCostPref(\'years\', this.value)">' +
+      [1, 3, 5, 10, 15, 20, 30].map(y => '<option value="' + y + '"' + (y === years ? ' selected' : '') + '>' + y + (y === 1 ? ' año' : ' años') + '</option>').join('') +
+    '</select></div>';
+
+  if (!rows.length) {
+    html += '<div class="empty"><div style="font-size:36px;margin-bottom:8px">💶</div>' +
+      '<p style="color:#f1f5f9;font-weight:600">Aún no has registrado costes</p>' +
+      '<p style="font-size:12px;color:var(--text3);margin-top:4px">Edita un activo (✎) y rellena su TER y la comisión de compra, o súbelos todos de golpe desde ⇅ Datos</p></div>';
+  } else {
+    html += '<div class="filts">';
+    WATCH_COST_SORTS.forEach(s => {
+      const on = watchCostSort === s.id;
+      html += '<button class="filt' + (on ? ' on' : '') + '" style="' + (on ? 'background:var(--accent);color:#fff' : '') + '" onclick="setWatchCostSort(\'' + s.id + '\')">' + s.label + '</button>';
+    });
+    html += '</div>';
+
+    if (refTer !== null) {
+      html += '<p class="cost-ref">TER medio de los fondos y ETFs que ya tienes: <b>' + fmtPctPlain(refTer) + '</b>. ' +
+        '<span style="color:#34d399">Verde</span> = más barato que esa media · <span style="color:#fbbf24">ámbar</span> = más caro.</p>';
+    }
+
+    html += '<table class="cost-table"><thead><tr>' +
+      '<th scope="col">Activo</th><th scope="col" class="num">TER</th><th scope="col" class="num">Compra</th>' +
+      '<th scope="col" class="num">Al año</th><th scope="col" class="num">Total ' + yearsLabel + '</th></tr></thead><tbody>';
+    rows.forEach((r, i) => {
+      const w = r.w, c = r.c;
+      const typeLabel = (TYPES.find(t => t.id === w.type) || {}).label || w.type;
+      const terColor = refTer !== null && hasNum(w.ter) && w.ter > 0 ? (w.ter <= refTer ? '#34d399' : '#fbbf24') : '';
+      const entryParts = [];
+      if (hasNum(w.buyFee) && w.buyFee > 0) entryParts.push(fmt(w.buyFee));
+      if (hasNum(w.otherPct) && w.otherPct > 0) entryParts.push(fmtPctPlain(w.otherPct));
+      html += '<tr>' +
+        '<td class="name"><div class="cost-head"><span class="cost-rank">' + (i + 1) + '</span>' +
+          '<button class="plan-link" onclick="openWatchForm(\'' + w.id + '\')" title="Editar costes">' + esc(w.name) + '</button></div>' +
+          '<div class="cost-sub">' + esc(typeLabel) + (w.isin ? ' · ' + esc(w.isin) : '') +
+            (watchTerMissing(w) ? ' · <span style="color:#fbbf24">falta el TER</span>' : '') + '</div>' +
+          '<div class="cost-bar"><i style="width:' + (maxTotal > 0 ? Math.max(2, c.total / maxTotal * 100).toFixed(1) : 0) + '%"></i></div></td>' +
+        '<td class="num" data-label="TER"' + (terColor ? ' style="color:' + terColor + '"' : '') + '>' + (hasNum(w.ter) ? fmtPctPlain(w.ter) : '—') + '</td>' +
+        '<td class="num" data-label="Compra">' + fmt(c.entry) + (entryParts.length > 1 ? '<div class="cost-sub">' + entryParts.join(' + ') + '</div>' : '') + '</td>' +
+        '<td class="num" data-label="Al año">' + fmt(c.annual) + '</td>' +
+        '<td class="num total" data-label="' + yearsLabel + '">' + fmt(c.total) + '<div class="cost-sub">' + fmtPctPlain(c.pct, 1) + ' del importe</div></td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+  }
+
+  if (missing.length) {
+    html += '<div class="cost-missing">Sin costes registrados (' + missing.length + '): ' +
+      missing.map(w => '<button class="plan-link" onclick="openWatchForm(\'' + w.id + '\')">' + esc(w.name) + ' ✎</button>').join(' · ') + '</div>';
+  }
+  html += '<p class="an-disclaimer">Estimación para comparar candidatos entre sí: coste de compra una vez + TER cada año sobre el importe indicado. ' +
+    'No incluye revalorización, impuestos ni costes de venta, y no constituye asesoramiento financiero.</p>';
+  return html;
 }
 
 /* ── Create / edit ── */
 function openWatchForm(id) {
   editingWatchId = id || null;
   const w = id ? watchlist.find(x => x.id === id) : null;
+  const v = x => hasNum(x) ? x : '';
   document.getElementById('watch-form-title').textContent = w ? 'Editar activo del radar' : 'Añadir al radar';
   document.getElementById('wf-type').innerHTML = TYPES.filter(t => ['ETF', 'Stock', 'Bond', 'Fund', 'Crypto', 'Other'].includes(t.id))
     .map(t => '<option value="' + t.id + '">' + t.label + '</option>').join('');
@@ -5374,6 +5665,9 @@ function openWatchForm(id) {
   document.getElementById('wf-priority').value = (w && w.priority) || 'mid';
   document.getElementById('wf-target').value = (w && w.target) || '';
   document.getElementById('wf-amount').value = (w && w.amount) || '';
+  document.getElementById('wf-ter').value = w ? v(w.ter) : '';
+  document.getElementById('wf-fee').value = w ? v(w.buyFee) : '';
+  document.getElementById('wf-other').value = w ? v(w.otherPct) : '';
   document.getElementById('wf-notes').value = (w && w.notes) || '';
   document.getElementById('wf-hint').textContent = '';
   document.getElementById('modal-watch-form').classList.add('open');
@@ -5404,6 +5698,8 @@ function saveWatchForm() {
   if (!name) { hint.textContent = '⚠ Indica el nombre del activo'; return; }
   const target = parseFloat(document.getElementById('wf-target').value);
   const amount = parseFloat(document.getElementById('wf-amount').value);
+  // costs: empty = not recorded yet (null); 0 is a valid value (e.g. a stock has no TER)
+  const cost = id => { const n = parseFloat(document.getElementById(id).value); return isFinite(n) && n >= 0 ? n : null; };
   const base = {
     name,
     isin: document.getElementById('wf-isin').value.trim().toUpperCase() || null,
@@ -5412,6 +5708,9 @@ function saveWatchForm() {
     priority: document.getElementById('wf-priority').value,
     target: target > 0 ? target : null,
     amount: amount > 0 ? amount : null,
+    ter: cost('wf-ter'),
+    buyFee: cost('wf-fee'),
+    otherPct: cost('wf-other'),
     notes: document.getElementById('wf-notes').value.trim(),
     updatedAt: new Date().toISOString()
   };
@@ -5465,6 +5764,261 @@ function planFromWatch(id) {
   document.getElementById('pf-notes').value = (w.notes || '').slice(0, 140);
   if (w.amount > 0 && w.price > 0) planFormRecalc('amount');
   document.getElementById('pf-hint').textContent = '↳ datos tomados del radar · el activo seguirá en el radar hasta que lo quites';
+}
+
+/* ═══════════════════════════════════════════════════════════
+   RADAR: download / upload (CSV for spreadsheets, JSON backups)
+   ═══════════════════════════════════════════════════════════ */
+const WATCH_TYPE_LABELS = { ETF: 'ETF', Stock: 'Acción', Bond: 'Bono', Fund: 'Fondo', Crypto: 'Crypto', Other: 'Otro' };
+const WATCH_CSV_COLS = [
+  ['nombre',           w => w.name],
+  ['isin',             w => w.isin || ''],
+  ['ticker',           w => w.ticker || ''],
+  ['tipo',             w => WATCH_TYPE_LABELS[w.type] || w.type || ''],
+  ['prioridad',        w => (WATCH_PRIOS[w.priority] || WATCH_PRIOS.mid).label],
+  ['precio_objetivo',  w => w.target, true],
+  ['importe_previsto', w => w.amount, true],
+  ['ter_pct',          w => w.ter, true],
+  ['comision_compra',  w => w.buyFee, true],
+  ['otros_costes_pct', w => w.otherPct, true],
+  ['notas',            w => w.notes || ''],
+  ['precio_actual',    w => w.price, true],
+  ['fecha_precio',     w => (w.priceAt || '').slice(0, 10)],
+  ['en_radar_desde',   w => w.addedAt || ''],
+  ['precio_al_anadir', w => w.addedPrice, true]
+];
+// header (lower-case, no accents/symbols) → field
+const WATCH_CSV_ALIASES = {
+  name:       ['nombre', 'name', 'activo', 'producto'],
+  isin:       ['isin'],
+  ticker:     ['ticker', 'simbolo', 'symbol', 'tickeryahoo'],
+  type:       ['tipo', 'type', 'tipodeactivo'],
+  priority:   ['prioridad', 'priority'],
+  target:     ['precioobjetivo', 'objetivo', 'target', 'targetprice'],
+  amount:     ['importeprevisto', 'importe', 'amount'],
+  ter:        ['terpct', 'ter', 'gastoscorrientes', 'costeanual', 'costeanualpct'],
+  buyFee:     ['comisioncompra', 'comision', 'comisioncompraeur', 'buyfee', 'fee'],
+  otherPct:   ['otroscostespct', 'otroscostes', 'otherpct', 'spread'],
+  notes:      ['notas', 'nota', 'tesis', 'notes'],
+  price:      ['precioactual', 'precio', 'price'],
+  addedAt:    ['enradardesde', 'desde', 'fechaalta', 'addedat'],
+  addedPrice: ['precioalanadir', 'precioalta', 'addedprice']
+};
+const normKey = h => String(h == null ? '' : h).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+
+function downloadFile(content, filename, type, okMsg) {
+  const blob = new Blob([content], { type });
+  const done = () => { if (okMsg) toast(okMsg); };
+  const fallback = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    done();
+  };
+  try {
+    const file = new File([blob], filename, { type });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: filename }).then(done).catch(e => { if (!e || e.name !== 'AbortError') fallback(); });
+      return;
+    }
+  } catch (_) {}
+  fallback();
+}
+
+// Excel opens a CSV correctly only if it matches the computer's regional format,
+// so the separator and decimal mark follow the browser's locale.
+function exportWatchCsv() {
+  const euro = (1.5).toLocaleString().indexOf(',') > -1;
+  const sep = euro ? ';' : ',';
+  const cell = v => {
+    v = String(v == null ? '' : v);
+    return /["\n\r]/.test(v) || v.indexOf(sep) > -1 ? '"' + v.replace(/"/g, '""') + '"' : v;
+  };
+  const num = v => hasNum(v) ? (euro ? String(v).replace('.', ',') : String(v)) : '';
+  const lines = [WATCH_CSV_COLS.map(c => c[0]).join(sep)];
+  [...watchlist].sort((a, b) => String(a.name).localeCompare(String(b.name)))
+    .forEach(w => lines.push(WATCH_CSV_COLS.map(c => c[2] ? num(c[1](w)) : cell(c[1](w))).join(sep)));
+  downloadFile('\uFEFF' + lines.join('\r\n') + '\r\n', 'radar-' + today() + '.csv', 'text/csv;charset=utf-8',
+    watchlist.length ? '✓ Radar descargado (' + watchlist.length + ')' : '✓ Plantilla vacía descargada');
+}
+
+function parseCsv(text) {
+  text = String(text).replace(/^\uFEFF/, '');
+  let sep = null;
+  const hint = /^sep=(.)\r?\n/i.exec(text);
+  if (hint) { sep = hint[1]; text = text.slice(hint[0].length); }
+  if (!sep) {
+    const first = text.split(/\r?\n/, 1)[0] || '';
+    const count = ch => { let n = 0, q = false; for (const c of first) { if (c === '"') q = !q; else if (c === ch && !q) n++; } return n; };
+    sep = [';', ',', '\t'].map(ch => [ch, count(ch)]).sort((a, b) => b[1] - a[1])[0][0];
+  }
+  const rows = [];
+  let row = [], cur = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else quoted = false; }
+      else cur += c;
+    } else if (c === '"' && cur.trim() === '') { quoted = true; cur = ''; }
+    else if (c === sep) { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cur); cur = ''; rows.push(row); row = [];
+    } else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return { sep, rows: rows.filter(r => r.some(c => String(c).trim() !== '')) };
+}
+
+// Accepts 1234.56, 1.234,56, 1,234.56, "0,2 %", "12 €"… Returns null for empty / invalid / negative.
+function parseNumLoose(v, sep) {
+  if (typeof v === 'number') return isFinite(v) && v >= 0 ? v : null;
+  let s = String(v == null ? '' : v).replace(/[€$%\s\u00a0]/g, '');
+  if (!s) return null;
+  const hasDot = s.indexOf('.') > -1, hasComma = s.indexOf(',') > -1;
+  if (hasDot && hasComma) {
+    s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  } else if (hasComma) {
+    s = (sep === ',' && /^\d{1,3}(,\d{3})+$/.test(s)) ? s.replace(/,/g, '') : s.replace(',', '.');
+  } else if (hasDot && sep !== ',' && /^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
+    s = s.replace(/\./g, ''); // "1.000" in a decimal-comma file is one thousand
+  }
+  if (!/^\d*\.?\d+$/.test(s)) return null;
+  const n = Number(s);
+  return isFinite(n) ? n : null;
+}
+
+function parseWatchType(v) {
+  return { etf: 'ETF', stock: 'Stock', accion: 'Stock', acciones: 'Stock', bond: 'Bond', bono: 'Bond', fund: 'Fund', fondo: 'Fund',
+    crypto: 'Crypto', cripto: 'Crypto', other: 'Other', otro: 'Other' }[normKey(v)] || null;
+}
+function parseWatchPrio(v) {
+  return { alta: 'high', high: 'high', media: 'mid', mid: 'mid', medium: 'mid', baja: 'low', low: 'low' }[normKey(v)] || null;
+}
+
+// Keeps only known, well-typed fields; anything empty is left out (so a merge never blanks existing data)
+function normalizeWatchItem(raw, sep) {
+  raw = raw && typeof raw === 'object' ? raw : {};
+  const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+  const name = str(raw.name, 80);
+  if (!name) return null;
+  const item = { name };
+  if (typeof raw.id === 'string' && /^[\w-]{1,40}$/.test(raw.id)) item.id = raw.id;
+  const isin = str(raw.isin, 24).toUpperCase(); if (isin) item.isin = isin;
+  const ticker = str(raw.ticker, 24); if (ticker) item.ticker = ticker;
+  const type = parseWatchType(raw.type); if (type) item.type = type;
+  const prio = parseWatchPrio(raw.priority); if (prio) item.priority = prio;
+  [['target', true], ['amount', true], ['ter', false], ['buyFee', false], ['otherPct', false], ['price', true], ['addedPrice', true], ['hi52', true], ['lo52', true]]
+    .forEach(([k, positive]) => {
+      const n = parseNumLoose(raw[k], sep);
+      if (n !== null && (!positive || n > 0)) item[k] = n;
+    });
+  if (hasNum(raw.dayPct)) item.dayPct = raw.dayPct;
+  const notes = str(raw.notes, 400); if (notes) item.notes = notes;
+  const added = parseDate(raw.addedAt); if (added) item.addedAt = added;
+  if (typeof raw.priceAt === 'string' && !isNaN(new Date(raw.priceAt))) item.priceAt = raw.priceAt;
+  return item;
+}
+
+function parseWatchFile(text) {
+  const body = String(text).replace(/^\uFEFF/, '').trim();
+  if (!body) throw new Error('El archivo está vacío');
+  let items;
+  if (body[0] === '{' || body[0] === '[') {
+    let raw;
+    try { raw = JSON.parse(body); } catch (_) { throw new Error('El JSON no es válido'); }
+    const list = Array.isArray(raw) ? raw : (raw && raw.watchlist);
+    if (!Array.isArray(list)) throw new Error('El archivo no contiene un radar');
+    if (list.some(r => r && (r.txType !== undefined || r.units !== undefined || r.cost !== undefined))) {
+      throw new Error('Ese archivo es de transacciones: súbelo en «Importar»');
+    }
+    items = list.map(r => normalizeWatchItem(r, ','));
+  } else {
+    const { sep, rows } = parseCsv(body);
+    const fields = (rows[0] || []).map(h => { const n = normKey(h); return Object.keys(WATCH_CSV_ALIASES).find(k => WATCH_CSV_ALIASES[k].indexOf(n) > -1) || null; });
+    if (fields.indexOf('name') < 0) throw new Error('Falta la columna «nombre» en la primera fila');
+    items = rows.slice(1).map(r => {
+      const o = {};
+      fields.forEach((f, i) => { if (f && o[f] === undefined) o[f] = r[i]; });
+      return normalizeWatchItem(o, sep);
+    });
+  }
+  items = items.filter(Boolean);
+  if (!items.length) throw new Error('No hay ningún activo con nombre en el archivo');
+  return items;
+}
+
+function findWatchMatch(item) {
+  const eq = (a, b) => !!a && !!b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  return (item.id && watchlist.find(w => w.id === item.id)) ||
+    watchlist.find(w => eq(w.isin, item.isin)) ||
+    watchlist.find(w => !item.isin && eq(w.ticker, item.ticker)) ||
+    watchlist.find(w => !item.isin && !item.ticker && eq(w.name, item.name)) ||
+    watchlist.find(w => eq(w.name, item.name) && (!w.isin || !item.isin)) || null;
+}
+
+let pendingWatchImport = null;
+
+function doImportWatch(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try { stageWatchImport(parseWatchFile(e.target.result)); }
+    catch (err) { toast('⚠ ' + ((err && err.message) || 'No se pudo leer el archivo')); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function stageWatchImport(items) {
+  pendingWatchImport = items;
+  const known = items.filter(findWatchMatch).length;
+  document.getElementById('watch-import-info').textContent =
+    'El archivo trae ' + items.length + ' activo' + (items.length !== 1 ? 's' : '') + ': ' + (items.length - known) + ' nuevo' + (items.length - known !== 1 ? 's' : '') +
+    ' y ' + known + ' que ya está' + (known !== 1 ? 'n' : '') + ' en tu radar (' + watchlist.length + ' ahora).';
+  document.getElementById('modal-watch-import').classList.add('open');
+}
+
+function execWatchImport(mode) {
+  const items = pendingWatchImport;
+  pendingWatchImport = null;
+  closeModal('modal-watch-import');
+  if (!items) return;
+  const now = new Date().toISOString();
+  const usedIds = new Set();
+  const fresh = it => {
+    const w = { id: genId(), addedAt: today(), isin: null, ticker: '', type: 'ETF', priority: 'mid', target: null, amount: null,
+      ter: null, buyFee: null, otherPct: null, notes: '', ...it, updatedAt: now };
+    if (usedIds.has(w.id)) w.id = genId();
+    usedIds.add(w.id);
+    if (w.price > 0 && !(w.addedPrice > 0)) w.addedPrice = w.price;
+    return w;
+  };
+  let added = 0, updated = 0;
+  if (mode === 'replace') {
+    watchlist = items.map(fresh);
+    added = watchlist.length;
+  } else {
+    watchlist.forEach(w => usedIds.add(w.id));
+    items.forEach(it => {
+      const ex = findWatchMatch(it);
+      if (!ex) { watchlist.push(fresh(it)); added++; return; }
+      const { id, addedAt, addedPrice, price, priceAt, ...fields } = it; // identity and price history stay as they are
+      const tickerChanged = fields.ticker !== undefined && fields.ticker !== (ex.ticker || '');
+      Object.assign(ex, fields, { updatedAt: now });
+      if (tickerChanged) ['price', 'priceAt', 'dayPct', 'hi52', 'lo52', 'addedPrice'].forEach(f => delete ex[f]);
+      updated++;
+    });
+  }
+  save();
+  if (document.getElementById('page-watch').classList.contains('active')) renderWatch();
+  updateWatchNavBadge();
+  updateDataInfo();
+  toast(mode === 'replace'
+    ? '✓ Radar reemplazado: ' + added + ' activo' + (added !== 1 ? 's' : '')
+    : '✓ Radar: ' + added + ' añadido' + (added !== 1 ? 's' : '') + ' · ' + updated + ' actualizado' + (updated !== 1 ? 's' : ''));
 }
 
 init();
